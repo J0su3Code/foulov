@@ -91,6 +91,35 @@
 - Thème sans aperçu → `personalize_screen.dart` réorganisé comme WhatsApp (pages Bulle / Fond d'écran avec aperçu).
 - Stickers trop grands → 1/3 de la largeur (160 px max), heure dessous en pastille (`_StickerBubble`).
 ### En cours
+- (9 déc., 4e retour, « presque parfait ») À faire avant 1.0.0+6 :
+  1. **Logo animé au démarrage** : garder sa forme exacte, mais qu'il « se dessine ».
+  2. Vérifier que l'app est **rapide et fluide** (démarrage, défilement, ouverture des écrans).
+  3. Relire **tous** les écrans, surtout ceux du début (accueil, connexion, invitation, appairage), pour qu'ils
+     fassent « vraie app » et pas « vibe fait ». L'utilisateur regarde les détails.
+  - (même jour) Accueil : retirer les deux bulles de message d'exemple pour que « Commencer » et « J'ai un code
+    d'invitation » se voient bien.
+  Fait :
+  - **Splash animé** (`app/lib/features/intro/launch_splash.dart`, shader `app/shaders/heart_draw.frag`) : le vrai
+    logo (image `assets/splash/heart_draw.png`, tirée de `LOGO FOULOVE SANS FOND/2.png`) se révèle le long du ruban
+    grâce à une carte de progression (`assets/splash/heart_map.png`, 16 bits dans R/G, générée par script). Sa forme
+    ne change pas. Durée du tracé : 850 ms. Le splash natif est maintenant vide (`assets/splash/blank.png`, même fond
+    blanc ou #0B0B0C) pour éviter un logo fixe juste avant le tracé. Le shader est « chauffé » hors écran, sinon la
+    1re image prend ~0,5 s. Le démarrage de l'app (Rust, Supabase…) attend que le logo soit chargé, pour ne pas lui
+    voler le processeur. « Réduire les animations » : pas de tracé.
+  - Mesures (`PerfLog`, actif seulement avec `--dart-define=FOULOV_PERF=true`) sur l'émulateur FouLove_Essai, GPU du
+    Mac (les émulateurs Pixel_8 et Pixel_7a dessinent sur le processeur : leurs temps ne veulent rien dire) :
+    app prête vers 0,8 s, logo dessiné et app affichée vers 1,75 s. Le splash ajoute donc ~0,9 s au démarrage à
+    froid. Tracé : ~70 images en 1 s, construction < 1 ms. À revérifier sur un vrai téléphone.
+  - Accueil (`intro_screen.dart`) : bulles d'exemple retirées ; deux vrais boutons de même taille (52 px), plein
+    rouge et contour, comme l'accueil d'Instagram ou de Threads.
+  - **Police** (`foulov_theme.dart`) : les styles de texte du corps, des boutons et des légendes n'avaient pas de
+    police nommée et retombaient sur **Roboto**. Chaque style nomme maintenant Inter (ou InterDisplay pour les
+    titres).
+  - Célébration « Votre bulle est née » (`lib/ui/love.dart`) : la pluie de cœurs prenait le gris et l'ambre du thème
+    (des taches ternes). Elle prend maintenant les rouges du logo.
+  - Relu en captures, jour et nuit : accueil, connexion, e-mail, « Ce que le serveur voit », choix (inviter /
+    rejoindre), invitation reçue, rejoindre (scanner), sceller le lien, célébration, clé changée, restauration.
+    Le reste était propre ; rien d'autre changé.
 - (9 déc., retour sur la refonte) L'utilisateur a eu du mal à trouver la messagerie : il veut arriver sur le profil
   du couple (comme avant) et voir d'un coup d'œil où est quoi, sans avoir à lire → accueil « Nous » réorganisé
   (`nous_screen.dart`) : profil du couple en tête (couverture arrondie si elle existe, photo à deux 104 px, prénoms,

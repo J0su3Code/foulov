@@ -95,6 +95,9 @@ flutter:
 
   assets:
     - assets/brand/
+    # Cœur qui se dessine au démarrage : le logo et sa carte de tracé (position de chaque pixel le long du ruban).
+    - assets/splash/heart_draw.png
+    - assets/splash/heart_map.png
     # Carte de relief du papier des lettres (reprise de Lettre Ouverte, sans perte : c'est du bruit).
     - assets/papers/
 
@@ -102,6 +105,7 @@ flutter:
   shaders:
     - shaders/paper.frag
     - shaders/gradient.frag
+    - shaders/heart_draw.frag
 
   # Inter (SIL OFL, assets/fonts/OFL-Inter.txt), la police du site : réduite aux caractères latins.
   fonts:

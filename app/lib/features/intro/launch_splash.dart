@@ -1,0 +1,160 @@
+import 'dart:async';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../core/perf_log.dart';
+
+/// Démarrage : le cœur du logo se dessine le long de son ruban (forme exacte du logo, révélée par un shader),
+/// pendant que l'app se prépare. Puis l'app apparaît en fondu. Rien de plus long que nécessaire : si l'app est prête
+/// avant la fin du tracé, on attend seulement la fin du tracé ; sinon le logo reste affiché jusqu'à ce qu'elle le soit.
+class LaunchSplash extends StatefulWidget {
+  const LaunchSplash({super.key, required this.prepare, required this.app});
+
+  /// Préparation de l'app (cœur Rust, session, verrou…), lancée dès que le logo est chargé : elle se fait pendant
+  /// le tracé. (Lancée avant, elle occupe le fil d'Android et retarde le chargement du logo de plusieurs dixièmes.)
+  final Future<void> Function() prepare;
+  final Widget Function() app;
+
+  /// Taille du cœur à l'écran.
+  static const size = 120.0;
+
+  @override
+  State<LaunchSplash> createState() => _LaunchSplashState();
+}
+
+class _LaunchSplashState extends State<LaunchSplash> with TickerProviderStateMixin {
+  late final _draw = AnimationController(vsync: this, duration: const Duration(milliseconds: 850));
+  late final _fade = AnimationController(vsync: this, duration: const Duration(milliseconds: 250));
+  ui.FragmentProgram? _program;
+  ui.Image? _logo, _map;
+  Widget? _app;
+  bool _done = false;
+
+  static final _reduceMotion = ui.PlatformDispatcher.instance.accessibilityFeatures.disableAnimations;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_start());
+  }
+
+  Future<void> _start() async {
+    Future<void>? ready;
+    if (!_reduceMotion) {
+      try {
+        final ratio = ui.PlatformDispatcher.instance.views.first.devicePixelRatio;
+        final px = (LaunchSplash.size * ratio).round();
+        final results = await Future.wait([
+          ui.FragmentProgram.fromAsset('shaders/heart_draw.frag'),
+          _image('assets/splash/heart_draw.png', px),
+          _image('assets/splash/heart_map.png', null),
+        ]);
+        _program = results[0] as ui.FragmentProgram;
+        _logo = results[1] as ui.Image;
+        _map = results[2] as ui.Image;
+        PerfLog.mark('logo chargé');
+        // Le shader est compilé par le GPU à son premier dessin (plusieurs centaines de ms sur certains
+        // téléphones) : on le fait hors écran avant de lancer le tracé, sinon l'animation sauterait d'un coup.
+        final rec = ui.PictureRecorder();
+        _HeartPainter(program: _program!, logo: _logo!, map: _map!, t: 0).paint(Canvas(rec), const Size(8, 8));
+        final warm = await rec.endRecording().toImage(8, 8);
+        warm.dispose();
+        PerfLog.mark('logo prêt à dessiner');
+        ready = widget.prepare();
+        if (mounted) setState(() {});
+        await _draw.animateTo(1, curve: Curves.easeInOutCubic);
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+      } catch (e) {
+        debugPrint('LaunchSplash: $e'); // le cœur s'affiche alors d'un bloc
+        _draw.value = 1;
+      }
+    } else {
+      _draw.value = 1;
+    }
+    PerfLog.mark('logo dessiné');
+    await (ready ?? widget.prepare());
+    if (!mounted) return;
+    setState(() => _app = widget.app());
+    // Une image de l'app sous le logo, puis le fondu.
+    await WidgetsBinding.instance.endOfFrame;
+    await _fade.forward();
+    if (mounted) setState(() => _done = true);
+  }
+
+  static Future<ui.Image> _image(String asset, int? width) async {
+    final data = await rootBundle.load(asset);
+    final codec = await ui.instantiateImageCodec(data.buffer.asUint8List(), targetWidth: width);
+    return (await codec.getNextFrame()).image;
+  }
+
+  @override
+  void dispose() {
+    _draw.dispose();
+    _fade.dispose();
+    _logo?.dispose();
+    _map?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_done) return _app!;
+    final night = ui.PlatformDispatcher.instance.platformBrightness == Brightness.dark;
+    final splash = ColoredBox(
+      // Mêmes couleurs que l'écran de démarrage d'Android (flutter_native_splash.yaml).
+      color: night ? const Color(0xFF0B0B0C) : Colors.white,
+      child: Center(
+        child: SizedBox.square(
+          dimension: LaunchSplash.size,
+          child: _program == null && _draw.value < 1
+              ? null
+              : _program == null
+              ? Image.asset('assets/splash/heart_draw.png', filterQuality: FilterQuality.medium)
+              : AnimatedBuilder(
+                  animation: _draw,
+                  builder: (context, _) => CustomPaint(
+                    painter: _HeartPainter(program: _program!, logo: _logo!, map: _map!, t: _draw.value),
+                  ),
+                ),
+        ),
+      ),
+    );
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          ?_app,
+          IgnorePointer(
+            child: FadeTransition(opacity: ReverseAnimation(_fade), child: splash),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeartPainter extends CustomPainter {
+  _HeartPainter({required this.program, required this.logo, required this.map, required this.t});
+
+  final ui.FragmentProgram program;
+  final ui.Image logo, map;
+  final double t;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = program.fragmentShader()
+      ..setFloat(0, size.width)
+      ..setFloat(1, size.height)
+      // Un peu avant 0 et après 1 : le bord doux du trait commence et finit hors du ruban.
+      ..setFloat(2, -0.03 + t * 1.06)
+      ..setImageSampler(0, logo, filterQuality: FilterQuality.low)
+      ..setImageSampler(1, map, filterQuality: FilterQuality.low);
+    canvas.drawRect(Offset.zero & size, Paint()..shader = s);
+  }
+
+  @override
+  bool shouldRepaint(_HeartPainter old) => old.t != t || old.logo != logo;
+}

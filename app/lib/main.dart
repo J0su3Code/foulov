@@ -8,6 +8,7 @@ import 'package:image_picker_platform_interface/image_picker_platform_interface.
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/config.dart';
+import 'core/perf_log.dart';
 import 'core/secure_session_storage.dart';
 import 'features/account/account_service.dart';
 import 'features/auth/auth_service.dart';
@@ -17,6 +18,7 @@ import 'features/couple/couple_screens.dart';
 import 'features/couple/couple_service.dart';
 import 'features/couple/incoming_links.dart';
 import 'features/intro/intro_screen.dart';
+import 'features/intro/launch_splash.dart';
 import 'features/lock/app_lock.dart';
 import 'src/rust/frb_generated.dart';
 import 'theme/foulov_theme.dart';
@@ -24,33 +26,40 @@ import 'theme/theme_mode.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Dégradé des fonds de conversation (shader), prêt avant d'ouvrir la conversation.
-  unawaited(WallpaperAssets.load());
-  // Charge le cœur cryptographique Rust (libsignal, chiffrement des fichiers, base locale chiffrée).
-  await RustLib.init();
-  // Android : la vraie galerie photo du système (sélection multiple, albums), pas l'explorateur de fichiers.
-  final picker = ImagePickerPlatform.instance;
-  if (picker is ImagePickerAndroid) picker.useAndroidPhotoPicker = true;
-  AppConfig.check();
-  await Supabase.initialize(
-    url: AppConfig.supabaseUrl,
-    publishableKey: AppConfig.supabasePublishableKey,
-    authOptions: FlutterAuthClientOptions(localStorage: SecureSessionStorage()),
-  );
-  await AppLock.instance.init();
-  // Invitations et liens de retrouvailles touchés dans WhatsApp, SMS, l'appareil photo…
-  await IncomingLinks.init();
-  await ThemeModeSetting.instance.load();
+  PerfLog.install();
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-  final auth = AuthService(Supabase.instance.client);
-  await auth.loadPending();
-  // Code FouLove oublié, sans le verrouillage du téléphone : ce téléphone est remis à zéro, puis déconnecté.
-  AppLock.instance.onForgot = () async {
-    await AccountService.wipeLocal();
-    await auth.signOut();
-  };
-  runApp(FouLovApp(auth: auth));
+  // Dégradé des fonds de conversation (shader), prêt avant d'ouvrir la conversation.
+  unawaited(WallpaperAssets.load());
+  late final AuthService auth;
+  // L'app se prépare pendant que le logo se dessine.
+  Future<void> prepare() async {
+    // Charge le cœur cryptographique Rust (libsignal, chiffrement des fichiers, base locale chiffrée).
+    await RustLib.init();
+    // Android : la vraie galerie photo du système (sélection multiple, albums), pas l'explorateur de fichiers.
+    final picker = ImagePickerPlatform.instance;
+    if (picker is ImagePickerAndroid) picker.useAndroidPhotoPicker = true;
+    AppConfig.check();
+    await Supabase.initialize(
+      url: AppConfig.supabaseUrl,
+      publishableKey: AppConfig.supabasePublishableKey,
+      authOptions: FlutterAuthClientOptions(localStorage: SecureSessionStorage()),
+    );
+    await AppLock.instance.init();
+    // Invitations et liens de retrouvailles touchés dans WhatsApp, SMS, l'appareil photo…
+    await IncomingLinks.init();
+    await ThemeModeSetting.instance.load();
+    auth = AuthService(Supabase.instance.client);
+    await auth.loadPending();
+    // Code FouLove oublié, sans le verrouillage du téléphone : ce téléphone est remis à zéro, puis déconnecté.
+    AppLock.instance.onForgot = () async {
+      await AccountService.wipeLocal();
+      await auth.signOut();
+    };
+    PerfLog.mark('app prête');
+  }
+
+  runApp(LaunchSplash(prepare: prepare, app: () => FouLovApp(auth: auth)));
 }
 
 class FouLovApp extends StatelessWidget {

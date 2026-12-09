@@ -147,6 +147,8 @@ abstract final class FouLovText {
   static const sans = 'Inter';
   static const display = 'InterDisplay';
 
+  /// Chaque style nomme sa police : un style sans police retomberait sur Roboto (police du système), le thème
+  /// ne la propage pas aux styles qu'on lui donne.
   static TextTheme theme(Color ink, Color muted) => TextTheme(
     displaySmall: TextStyle(
       fontFamily: display,
@@ -188,14 +190,56 @@ abstract final class FouLovText {
       letterSpacing: -.3,
       color: ink,
     ),
-    titleMedium: TextStyle(fontSize: 17, height: 1.3, fontWeight: FontWeight.w600, letterSpacing: -.2, color: ink),
-    titleSmall: TextStyle(fontSize: 15, height: 1.3, fontWeight: FontWeight.w600, letterSpacing: -.1, color: ink),
-    bodyLarge: TextStyle(fontSize: 16, height: 1.4, fontWeight: FontWeight.w400, letterSpacing: -.1, color: ink),
-    bodyMedium: TextStyle(fontSize: 15, height: 1.4, fontWeight: FontWeight.w400, letterSpacing: -.1, color: ink),
-    bodySmall: TextStyle(fontSize: 13, height: 1.38, fontWeight: FontWeight.w400, color: muted),
-    labelLarge: TextStyle(fontSize: 15, height: 1.2, fontWeight: FontWeight.w600, letterSpacing: -.1, color: ink),
-    labelMedium: TextStyle(fontSize: 13, height: 1.25, fontWeight: FontWeight.w500, color: ink),
-    labelSmall: TextStyle(fontSize: 11.5, height: 1.25, fontWeight: FontWeight.w500, letterSpacing: .1, color: muted),
+    titleMedium: TextStyle(
+      fontFamily: sans,
+      fontSize: 17,
+      height: 1.3,
+      fontWeight: FontWeight.w600,
+      letterSpacing: -.2,
+      color: ink,
+    ),
+    titleSmall: TextStyle(
+      fontFamily: sans,
+      fontSize: 15,
+      height: 1.3,
+      fontWeight: FontWeight.w600,
+      letterSpacing: -.1,
+      color: ink,
+    ),
+    bodyLarge: TextStyle(
+      fontFamily: sans,
+      fontSize: 16,
+      height: 1.4,
+      fontWeight: FontWeight.w400,
+      letterSpacing: -.1,
+      color: ink,
+    ),
+    bodyMedium: TextStyle(
+      fontFamily: sans,
+      fontSize: 15,
+      height: 1.4,
+      fontWeight: FontWeight.w400,
+      letterSpacing: -.1,
+      color: ink,
+    ),
+    bodySmall: TextStyle(fontFamily: sans, fontSize: 13, height: 1.38, fontWeight: FontWeight.w400, color: muted),
+    labelLarge: TextStyle(
+      fontFamily: sans,
+      fontSize: 15,
+      height: 1.2,
+      fontWeight: FontWeight.w600,
+      letterSpacing: -.1,
+      color: ink,
+    ),
+    labelMedium: TextStyle(fontFamily: sans, fontSize: 13, height: 1.25, fontWeight: FontWeight.w500, color: ink),
+    labelSmall: TextStyle(
+      fontFamily: sans,
+      fontSize: 11.5,
+      height: 1.25,
+      fontWeight: FontWeight.w500,
+      letterSpacing: .1,
+      color: muted,
+    ),
   );
 }
 

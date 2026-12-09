@@ -1,16 +1,17 @@
-# Écran de démarrage : le cœur du logo au centre, sur le fond de l'app (blanc le jour, presque noir la nuit),
-# comme WhatsApp. Garder ces couleurs synchronisées avec lib/theme/foulov_theme.dart.
+# Écran de démarrage du système : seulement le fond de l'app (blanc le jour, presque noir la nuit), sans icône :
+# le cœur se dessine ensuite dans Flutter (lib/features/intro/launch_splash.dart). Garder ces couleurs
+# synchronisées avec lib/theme/foulov_theme.dart et launch_splash.dart.
 # Régénérer après modification : dart run flutter_native_splash:create
 flutter_native_splash:
   color: "#FFFFFF"
   color_dark: "#0B0B0C"
-  image: assets/splash/heart_legacy.png
-  image_dark: assets/splash/heart_legacy.png
+  image: assets/splash/blank.png
+  image_dark: assets/splash/blank.png
   android_12:
     color: "#FFFFFF"
     color_dark: "#0B0B0C"
-    image: assets/splash/heart.png
-    image_dark: assets/splash/heart.png
+    image: assets/splash/blank.png
+    image_dark: assets/splash/blank.png
   android: true
   ios: true
   fullscreen: false

@@ -31,6 +31,10 @@ Messagerie privée chiffrée de bout en bout pour un couple. Android en test fer
 - `app/lib/features/letter/` : moteur des lettres repris de l'app Lettre Ouverte (papier par shader `app/shaders/paper.frag`,
   écritures, encres, atelier). Les valeurs `db` du style voyagent avec la lettre : ne jamais les renommer.
 - `tools/stickers/` : préparer et déposer le pack de stickers sur R2.
+- `app/lib/features/intro/launch_splash.dart` + `app/shaders/heart_draw.frag` : le logo qui se dessine au démarrage
+  (carte de progression `assets/splash/heart_map.png`). Le splash natif est volontairement vide (`blank.png`).
+- Mesurer : build avec `--dart-define=FOULOV_PERF=true`, lignes `[PERF]` dans logcat (`app/lib/core/perf_log.dart`).
+  Mesurer sur un émulateur lancé avec `-gpu host` (FouLove_Essai) : les autres dessinent sur le processeur.
 
 ## Commandes
 - Rust : `export PATH="$HOME/.rustup/toolchains/stable-aarch64-apple-darwin/bin:$HOME/.cargo/bin:$PATH"` (absent du PATH par défaut).
@@ -54,5 +58,6 @@ Messagerie privée chiffrée de bout en bout pour un couple. Android en test fer
 - Retour système : `HomeShell` a son `PopScope` ; la conversation passe par `ChatBack` (pas de PopScope dans `ChatScreen`).
 - Secrets : `Secret Keys/` (hors git). Ne jamais afficher de valeur ; copie temporaire dans `~/.foulov-r2.env`, à effacer.
 - Compat : un nouveau contenu doit avoir son propre numéro protobuf pour que les vieilles versions le gardent (`unknown_contents`).
+- Police : tout `TextStyle` du thème doit nommer sa police (`fontFamily: sans`), sinon il retombe sur Roboto.
 - Thèmes, couleurs de bulle et fonds (`bubble_look.dart`) sont partagés par index : n'ajouter qu'en fin de liste
   (l'ordre d'affichage se règle avec `ChatTheme.order`).

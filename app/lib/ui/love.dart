@@ -118,7 +118,12 @@ class _HeartBurstState extends State<HeartBurst> with SingleTickerProviderStateM
     return IgnorePointer(
       child: CustomPaint(
         size: Size.infinite,
-        painter: _BurstPainter(_c, [cs.secondary, Color.lerp(cs.secondary, Colors.white, .4)!, cs.tertiary]),
+        // Les rouges du logo (le gris et l'ambre du thème donnaient des cœurs ternes, comme des taches).
+        painter: _BurstPainter(_c, [
+          cs.primary,
+          Color.lerp(cs.primary, Colors.white, .45)!,
+          Color.lerp(cs.primary, Colors.black, .22)!,
+        ]),
       ),
     );
   }

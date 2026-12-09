@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../theme/foulov_theme.dart';
-
-/// Accueil de la première ouverture, dans le style du site (« Clarté ») : le logo, une phrase, deux bulles
-/// d'exemple, et les deux portes d'entrée. Pas de vidéo : l'écran est prêt dès la fin du splash (fond identique),
+/// Accueil de la première ouverture, dans le style du site (« Clarté ») : le logo, une phrase, et les deux portes
+/// d'entrée bien visibles (pas de messages d'exemple, demandé par l'utilisateur). Pas de vidéo : l'écran est prêt dès la fin du splash (fond identique),
 /// et ses éléments montent une fois, doucement. Avec « réduire les animations », tout est là d'emblée.
 class IntroScreen extends StatefulWidget {
   const IntroScreen({super.key, required this.onStart, required this.onJoin});
@@ -100,16 +98,9 @@ class _IntroScreenState extends State<IntroScreen> with SingleTickerProviderStat
                           style: t.textTheme.bodyLarge?.copyWith(color: cs.onSurfaceVariant, height: 1.45),
                         ),
                       ),
-                      SizedBox(height: small ? 22 : 34),
+                      SizedBox(height: small ? 16 : 22),
                       _rise(
-                        .26,
-                        const _Bubble('Je suis allée au lac cet après-midi. Il ne manquait que toi.', mine: false),
-                      ),
-                      const SizedBox(height: 6),
-                      _rise(.38, const _Bubble('Tu rames mieux que moi de toute façon.', mine: true)),
-                      const SizedBox(height: 14),
-                      _rise(
-                        .48,
+                        .24,
                         Row(
                           children: [
                             Icon(Icons.lock_outline_rounded, size: 14, color: cs.onSurfaceVariant),
@@ -124,16 +115,25 @@ class _IntroScreenState extends State<IntroScreen> with SingleTickerProviderStat
                         ),
                       ),
                       const Spacer(),
+                      // Deux vrais boutons de même taille, comme l'accueil d'Instagram ou de Threads.
                       _rise(
-                        .55,
+                        .34,
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            FilledButton(onPressed: widget.onStart, child: const Text('Commencer')),
-                            const SizedBox(height: 6),
-                            TextButton(
+                            FilledButton(
+                              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                              onPressed: widget.onStart,
+                              child: const Text('Commencer'),
+                            ),
+                            const SizedBox(height: 10),
+                            OutlinedButton(
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size.fromHeight(52),
+                                foregroundColor: cs.onSurface,
+                                side: BorderSide(color: cs.outline),
+                              ),
                               onPressed: widget.onJoin,
-                              style: TextButton.styleFrom(foregroundColor: cs.onSurface),
                               child: const Text("J'ai un code d'invitation"),
                             ),
                           ],
@@ -144,43 +144,6 @@ class _IntroScreenState extends State<IntroScreen> with SingleTickerProviderStat
                 ),
               ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Bulle d'exemple, comme dans la conversation (fond uni de l'app).
-class _Bubble extends StatelessWidget {
-  const _Bubble(this.text, {required this.mine});
-
-  final String text;
-  final bool mine;
-
-  @override
-  Widget build(BuildContext context) {
-    const r = Radius.circular(18), tail = Radius.circular(5);
-    return Align(
-      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .72),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: mine ? context.cs.primary : context.love.theirBubble,
-            borderRadius: BorderRadius.only(
-              topLeft: r,
-              topRight: r,
-              bottomLeft: mine ? r : tail,
-              bottomRight: mine ? tail : r,
-            ),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 9, 14, 9),
-            child: Text(
-              text,
-              style: TextStyle(fontSize: 15.5, height: 1.32, color: mine ? Colors.white : context.love.onTheirBubble),
-            ),
           ),
         ),
       ),
