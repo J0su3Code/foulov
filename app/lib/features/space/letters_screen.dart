@@ -428,6 +428,7 @@ class _WriteLetterState extends State<WriteLetter> {
                     child: LetterSheet(
                       style: _style,
                       seed: _seed,
+                      light: _light(context),
                       date: DateTime.now(),
                       titleEditor: titleEditor,
                       editor: editor,
@@ -504,6 +505,10 @@ String? _signature(String? name, String body) {
   return last == n.toLowerCase() ? null : n;
 }
 
+/// Lumière sur la feuille : le jour, la lumière du jour ; la nuit, une lampe au-dessus (comme Lettre Ouverte).
+SheetLight _light(BuildContext context) =>
+    context.night ? const SheetLight.lamp(pos: Offset(0.5, 0.1)) : const SheetLight.day();
+
 /// La feuille posée sur la table : une ombre douce, comme un vrai papier.
 class _Paper extends StatelessWidget {
   const _Paper({required this.child});
@@ -576,6 +581,7 @@ class _ReadLetterState extends State<ReadLetter> {
               child: LetterSheet(
                 style: LetterStyle.decode(l.style),
                 seed: seedOf(l.id),
+                light: _light(context),
                 date: DateTime.fromMillisecondsSinceEpoch(l.sentAt),
                 title: l.title,
                 body: l.body,

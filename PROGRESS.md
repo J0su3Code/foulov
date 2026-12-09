@@ -169,6 +169,7 @@
     - Cœur : `pb::Letter.style` = **champ 6** (une ancienne version l'ignore et montre la lettre simple ; les marques
       `**` y restent visibles), colonne `letters.style` (migration), `send_styled_letter`, filtre `clean_style`
       (style étrange ignoré), sauvegarde (champ 9) et renvoi des lettres. Test `lettre_mise_en_forme`.
+    - La nuit, la feuille est éclairée par une lampe (`SheetLight.lamp`, comme Lettre Ouverte) au lieu d'un blanc cru.
     - Testé : lecture et atelier sur le compte démo, frappe + gras sur Pixel 8 ; rien envoyé.
   - ✅ 5 fait : **fonds, motifs, couleurs et bulles refaits sur WhatsApp et Telegram** (fini les dessins « faits main ») :
     - Dégradés : le **vrai calcul de Telegram** (4 couleurs, poids (0,9 − distance)⁴, léger tourbillon) dans un
