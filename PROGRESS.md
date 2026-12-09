@@ -120,6 +120,13 @@
   - Relu en captures, jour et nuit : accueil, connexion, e-mail, « Ce que le serveur voit », choix (inviter /
     rejoindre), invitation reçue, rejoindre (scanner), sceller le lien, célébration, clé changée, restauration.
     Le reste était propre ; rien d'autre changé.
+- (9 déc., 5e retour) Écran « Vérifier nos clés » (réglages) : pas de bouton retour, et le retour du téléphone fait
+  sortir de l'app.
+  → Corrigé : l'écran remplaçait toute l'app (aiguillage `CoupleGate`) au lieu de s'ouvrir par-dessus. Il s'ouvre
+  maintenant comme une page (`_openVerify` dans `couple_screens.dart`, `VerifyScreen(page: true)`) : flèche retour,
+  le retour du téléphone ramène aux Réglages (qui ne se ferment plus avant, `space_screen.dart`), et pas de
+  « Votre bulle est née » à la fin. Même chose depuis la conversation (badge chiffré, conversation vide). Si la clé
+  de ton amour a changé, c'est l'écran de nouvelle vérification qui s'affiche, comme avant. Vu sur Pixel 8.
 - (9 déc., retour sur la refonte) L'utilisateur a eu du mal à trouver la messagerie : il veut arriver sur le profil
   du couple (comme avant) et voir d'un coup d'œil où est quoi, sans avoir à lire → accueil « Nous » réorganisé
   (`nous_screen.dart`) : profil du couple en tête (couverture arrondie si elle existe, photo à deux 104 px, prénoms,

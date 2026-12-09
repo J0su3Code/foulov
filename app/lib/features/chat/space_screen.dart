@@ -109,10 +109,8 @@ class SpaceScreen extends StatelessWidget {
                 leading: const Icon(Icons.verified_user_outlined),
                 title: const Text('Vérifier nos clés'),
                 subtitle: const Text('Personne ne s\'est glissé entre vous'),
-                onTap: () {
-                  Navigator.of(context).pop();
-                  onShowSymbols();
-                },
+                // Page par-dessus les réglages : le retour y ramène.
+                onTap: onShowSymbols,
               ),
               ListTile(
                 leading: const Icon(Icons.restore_rounded),
@@ -273,7 +271,6 @@ class SpaceScreen extends StatelessWidget {
       await lock.removePin();
     }
   }
-
 }
 
 /// Nombre de jours ensemble (le premier jour compte pour 1).

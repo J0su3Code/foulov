@@ -146,6 +146,47 @@ class _CoupleGateState extends State<CoupleGate> with WidgetsBindingObserver {
     _reload();
   }
 
+  /// « Vérifier nos clés » (réglages, conversation) : une page par-dessus la messagerie, avec retour, comme
+  /// « Chiffrement » dans WhatsApp. Avant, l'écran remplaçait toute l'app : pas de flèche, et le retour du téléphone
+  /// fermait l'app. Si la clé de ton amour a changé, c'est l'écran de nouvelle vérification qui prend la place.
+  void _openVerify() {
+    final s = _last;
+    if (s == null || s.partnerId == null || s.partnerIdentity == null || s.keyChanged) {
+      Navigator.of(context).popUntil((r) => r.isFirst);
+      _showSymbols = true;
+      _reload();
+      return;
+    }
+    final nav = Navigator.of(context);
+    late final MaterialPageRoute<void> route;
+    void close() {
+      if (route.isActive) nav.removeRoute(route);
+    }
+
+    route = MaterialPageRoute<void>(
+      builder: (_) => VerifyScreen(
+        couple: widget.couple,
+        partnerId: s.partnerId!,
+        partnerIdentity: s.partnerIdentity!,
+        alreadyVerified: s.verified,
+        page: true,
+        onVerified: () {
+          close();
+          _reload();
+        },
+      ),
+    );
+    nav.push(route);
+    // Une clé changée se voit au serveur (bandeau de la conversation) : on ferme la page pour l'écran dédié.
+    unawaited(
+      widget.couple.load().then((fresh) {
+        if (!mounted || !fresh.keyChanged) return;
+        nav.popUntil((r) => r.isFirst);
+        setState(() => _state = Future.value(fresh));
+      }, onError: (Object _) {}),
+    );
+  }
+
   // Le chargement est lancé hors de setState, et l'affectation est dans un bloc : avec une flèche, « _state = next »
   // renverrait le Future lui-même, ce que setState refuse (et l'écran ne se redessinerait pas).
   void _reload() {
@@ -246,16 +287,7 @@ class _CoupleGateState extends State<CoupleGate> with WidgetsBindingObserver {
                   },
           );
         }
-        return _ChatHost(
-          key: ValueKey(s.coupleId),
-          state: s,
-          auth: widget.auth,
-          // Rechargé : une clé changée (bandeau de la conversation) mène à la nouvelle vérification.
-          onShowSymbols: () {
-            _showSymbols = true;
-            _reload();
-          },
-        );
+        return _ChatHost(key: ValueKey(s.coupleId), state: s, auth: widget.auth, onShowSymbols: _openVerify);
       },
     );
   }
@@ -879,7 +911,10 @@ class _InviteScreenState extends State<InviteScreen> {
                   data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
                   child: ExpansionTile(
                     tilePadding: EdgeInsets.zero,
-                    title: Text('Le lien ne s\'ouvre pas chez ton amour ?', style: _soft(context)?.copyWith(fontSize: 14)),
+                    title: Text(
+                      'Le lien ne s\'ouvre pas chez ton amour ?',
+                      style: _soft(context)?.copyWith(fontSize: 14),
+                    ),
                     children: [
                       Text(
                         'Copie l\'invitation et envoie-la. Ton amour la copie, ouvre FouLove, touche '
@@ -916,10 +951,7 @@ class _InviteScreenState extends State<InviteScreen> {
                               }
                             },
                           ),
-                          TextButton(
-                            onPressed: () => _newCode(forceNew: true),
-                            child: const Text('Nouveau code'),
-                          ),
+                          TextButton(onPressed: () => _newCode(forceNew: true), child: const Text('Nouveau code')),
                         ],
                       ),
                     ],
@@ -1150,7 +1182,11 @@ class VerifyScreen extends StatelessWidget {
     required this.onVerified,
     this.alreadyVerified = false,
     this.onLater,
+    this.page = false,
   });
+
+  /// Ouvert depuis les réglages ou la conversation : flèche retour, et pas de fête à la fin (la bulle existe déjà).
+  final bool page;
 
   final CoupleService couple;
   final String partnerId;
@@ -1165,6 +1201,7 @@ class VerifyScreen extends StatelessWidget {
 
   Future<void> _done(BuildContext context) async {
     HapticFeedback.heavyImpact();
+    if (page) return onVerified();
     await Navigator.of(context).push(
       PageRouteBuilder<void>(
         transitionDuration: const Duration(milliseconds: 700),
@@ -1178,10 +1215,12 @@ class VerifyScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
+      appBar: page ? AppBar(backgroundColor: Colors.transparent) : null,
       body: LoveBackground(
         child: SafeArea(
+          top: !page,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
+            padding: EdgeInsets.fromLTRB(24, page ? 4 : 24, 24, 20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -1229,11 +1268,7 @@ class VerifyScreen extends StatelessWidget {
                     identity: partnerIdentity,
                     onVerified: () => _done(context),
                   ),
-                  if (onLater != null)
-                    TextButton(
-                      onPressed: onLater,
-                      child: const Text('Plus tard'),
-                    ),
+                  if (onLater != null) TextButton(onPressed: onLater, child: const Text('Plus tard')),
                 ],
               ],
             ),
