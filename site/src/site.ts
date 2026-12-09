@@ -1,7 +1,7 @@
 // Réglages communs du site.
 export const SITE = {
   name: 'FouLove',
-  tagline: 'Une bulle à deux',
+  tagline: 'la messagerie privée des couples',
   description:
     'FouLove est la messagerie privée de votre couple : messages, photos, instants, souvenirs et lettres, chiffrés de bout en bout. Rien que vous deux, pas même nous.',
   email: 'hello@josuecode.com',

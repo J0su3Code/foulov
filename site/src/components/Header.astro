@@ -34,7 +34,7 @@ const here = Astro.url.pathname;
             </a>
           ))
         }
-        <a href="/supprimer-mon-compte/">Supprimer mon compte</a>
+        <a class="minor" href="/supprimer-mon-compte/">Supprimer mon compte</a>
       </nav>
     </details>
   </div>
@@ -123,6 +123,14 @@ const here = Astro.url.pathname;
   }
   .nav-mob nav a:hover {
     background: var(--bg-2);
+  }
+  .nav-mob nav a.minor {
+    color: var(--muted);
+    font-size: 0.92rem;
+    margin-top: 6px;
+    border-top: 1px solid var(--line);
+    border-radius: 0 0 10px 10px;
+    padding-top: 14px;
   }
   .nav-mob nav a[aria-current='page'] {
     background: var(--bg-2);

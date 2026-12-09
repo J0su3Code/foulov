@@ -58,6 +58,22 @@ const short = SHORT[Astro.url.pathname.replaceAll('/', '')] ?? eyebrow ?? title;
         </nav>
       )
     }
+    {
+      toc.length > 2 && (
+        <details class="toc-mob">
+          <summary>
+            Sur cette page <span>{toc.length} parties</span>
+          </summary>
+          <ol>
+            {toc.map((h) => (
+              <li>
+                <a href={`#${h.slug}`}>{h.text}</a>
+              </li>
+            ))}
+          </ol>
+        </details>
+      )
+    }
     <article class="prose">
       <slot />
     </article>
@@ -138,18 +154,67 @@ const short = SHORT[Astro.url.pathname.replaceAll('/', '')] ?? eyebrow ?? title;
     color: var(--ink);
     border-left-color: var(--accent);
   }
+  .toc-mob {
+    display: none;
+  }
   @media (max-width: 960px) {
     .doc.has-toc {
       grid-template-columns: 1fr;
       gap: 32px;
     }
+    .doc {
+      padding-top: 28px;
+    }
     .toc {
-      position: static;
-      max-height: none;
-      background: var(--bg-2);
+      display: none;
+    }
+    .toc-mob {
+      display: block;
       border: 1px solid var(--line);
-      border-radius: 16px;
-      padding: 18px 20px 12px;
+      border-radius: 14px;
+      background: var(--bg-2);
+    }
+    .toc-mob summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 18px;
+      font-weight: 600;
+    }
+    .toc-mob summary::-webkit-details-marker {
+      display: none;
+    }
+    .toc-mob summary span {
+      color: var(--muted);
+      font-weight: 400;
+      font-size: 0.9rem;
+      margin-right: auto;
+    }
+    .toc-mob summary::after {
+      content: '';
+      width: 8px;
+      height: 8px;
+      border-right: 1.5px solid currentColor;
+      border-bottom: 1.5px solid currentColor;
+      transform: rotate(45deg) translateY(-3px);
+      transition: transform 0.15s;
+    }
+    .toc-mob[open] summary::after {
+      transform: rotate(225deg) translateY(-1px);
+    }
+    .toc-mob ol {
+      list-style: none;
+      margin: 0;
+      padding: 4px 18px 12px;
+      border-top: 1px solid var(--line);
+    }
+    .toc-mob a {
+      display: block;
+      padding: 9px 0;
+      color: var(--ink);
+      text-decoration: none;
     }
   }
   .prose {

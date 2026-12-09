@@ -22,6 +22,10 @@
   selon le thème (`Logo.astro`, `public/img/logo/`), cœur pour les icônes et la page d'invitation, image de partage
   refaite. Retour : « Bientôt sur Android » chevauchait le logo sur mobile → bouton réduit sous 480 px, caché sous 360 px
   (`Header.astro`). L'icône de l'app (bulle rose) n'a pas changé : à revoir avec la refonte de l'app.
+- (9 déc.) Retour : le favicon carré faisait bizarre → cœur seul sur fond transparent (onglet, `favicon.ico` ajouté),
+  rond blanc pour les icônes d'écran d'accueil, carré plein seulement pour l'iPhone (iOS arrondit). Passe de détails :
+  sommaire replié sur mobile (`Doc.astro`, il occupait tout le premier écran), titres d'onglet sans « FouLove » en double
+  et accueil « FouLove, la messagerie privée des couples », « Supprimer mon compte » séparé dans le menu mobile.
 
 ## Retours testeurs
 ### Corrigés
