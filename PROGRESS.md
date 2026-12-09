@@ -263,6 +263,9 @@
   d'une lettre mise en forme, appliquer un thème (le fond change chez les deux).
 
 ### À faire / à vérifier
+- (9 déc., soir) **Fiche Play à refaire** pour la nouvelle app (1.0.0+6 en examen, accès production demandé le matin) :
+  icône 512 (nouveau logo), image de présentation 1024×500, captures (compte démo, sans rien envoyer), description.
+  Guide pas à pas dans le navigateur pour remplir la console. Ne pas oublier les détails.
 - Vérifier sur un vrai téléphone la réception d'un sticker et d'une modification (testé seulement côté envoi).
 - Une fois vu : en-tête « hors ligne » après démarrage à froid de l'émulateur, réglé par une relance de l'app. Cause non cherchée.
 

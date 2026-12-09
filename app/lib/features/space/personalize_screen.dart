@@ -740,7 +740,8 @@ class _Preview extends StatelessWidget {
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
                                 ),
-                                Text('en ligne', style: TextStyle(fontSize: 11, color: context.love.ok)),
+                                // Même gris que l'en-tête de la vraie conversation.
+                                Text('en ligne', style: TextStyle(fontSize: 11, color: context.cs.onSurfaceVariant)),
                               ],
                             ),
                           ),
