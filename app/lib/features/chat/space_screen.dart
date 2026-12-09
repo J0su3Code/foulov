@@ -55,40 +55,6 @@ class SpaceScreen extends StatelessWidget {
                   context,
                 ).push(MaterialPageRoute<void>(builder: (_) => EditProfileScreen(chat: service))),
               ),
-              const _Section('Vous deux'),
-              _Row(
-                icon: Icons.person_outline_rounded,
-                title: 'Ton prénom',
-                value: p.myName ?? 'À renseigner',
-                onTap: () => _editText(
-                  context,
-                  title: 'Ton prénom',
-                  initial: p.myName ?? '',
-                  help: 'Envoyé chiffré à ton amour. Le serveur ne le voit pas.',
-                  onSave: service.setMyName,
-                ),
-              ),
-              _Row(
-                icon: Icons.favorite_border_rounded,
-                title: 'Comment tu l\'appelles',
-                value: p.partnerNickname == null || p.partnerName == null
-                    ? (p.partnerNickname ?? p.partnerName ?? 'Ton amour')
-                    : '${p.partnerNickname} (${p.partnerName})',
-                onTap: () => _editText(
-                  context,
-                  title: 'Son surnom',
-                  initial: p.partnerNickname ?? '',
-                  help: 'Visible seulement sur ton téléphone. Laisse vide pour afficher son prénom.',
-                  allowEmpty: true,
-                  onSave: service.setPartnerNickname,
-                ),
-              ),
-              _Row(
-                icon: Icons.event_outlined,
-                title: 'Ensemble depuis',
-                value: p.togetherSince == null ? 'À renseigner' : _pretty(p.togetherSince!),
-                onTap: () => _pickDate(context, p.togetherSince),
-              ),
               const _Section('Apparence'),
               ListTile(
                 leading: const Icon(Icons.brightness_6_outlined),
@@ -308,112 +274,6 @@ class SpaceScreen extends StatelessWidget {
     }
   }
 
-  Future<void> _pickDate(BuildContext context, String? current) async {
-    final now = DateTime.now();
-    final d = await showDatePicker(
-      context: context,
-      initialDate: current == null ? now : DateTime.tryParse(current) ?? now,
-      firstDate: DateTime(1950),
-      lastDate: now,
-      helpText: 'Ensemble depuis le…',
-    );
-    if (d == null || !context.mounted) return;
-    final iso =
-        '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-    await _guard(context, () => service.setTogetherSince(iso));
-  }
-
-  Future<void> _editText(
-    BuildContext context, {
-    required String title,
-    required String initial,
-    required String help,
-    required Future<void> Function(String) onSave,
-    bool allowEmpty = false,
-  }) async {
-    // Le dialogue possède son propre contrôleur : il le libère lui-même, après son animation de fermeture.
-    final v = await showDialog<String>(
-      context: context,
-      builder: (_) => _TextDialog(title: title, initial: initial, help: help),
-    );
-    if (v == null || (!allowEmpty && v.trim().isEmpty)) return;
-    if (!context.mounted) return;
-    await _guard(context, () => onSave(v.trim()));
-  }
-
-  Future<void> _guard(BuildContext context, Future<void> Function() f) async {
-    try {
-      await f();
-    } catch (_) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Ce changement n\'a pas pu être enregistré.')));
-      }
-    }
-  }
-}
-
-class _TextDialog extends StatefulWidget {
-  const _TextDialog({required this.title, required this.initial, required this.help});
-
-  final String title, initial, help;
-
-  @override
-  State<_TextDialog> createState() => _TextDialogState();
-}
-
-class _TextDialogState extends State<_TextDialog> {
-  late final _c = TextEditingController(text: widget.initial);
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.title),
-    content: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        TextField(
-          controller: _c,
-          autofocus: true,
-          maxLength: 40,
-          textCapitalization: TextCapitalization.words,
-          onSubmitted: (v) => Navigator.pop(context, v),
-        ),
-        Text(widget.help, style: Theme.of(context).textTheme.bodySmall),
-      ],
-    ),
-    actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),
-      FilledButton(onPressed: () => Navigator.pop(context, _c.text), child: const Text('Enregistrer')),
-    ],
-  );
-}
-
-const _months = [
-  'janvier',
-  'février',
-  'mars',
-  'avril',
-  'mai',
-  'juin',
-  'juillet',
-  'août',
-  'septembre',
-  'octobre',
-  'novembre',
-  'décembre',
-];
-
-String _pretty(String iso) {
-  final d = DateTime.tryParse(iso);
-  return d == null ? iso : '${d.day} ${_months[d.month - 1]} ${d.year}';
 }
 
 /// Nombre de jours ensemble (le premier jour compte pour 1).
@@ -446,23 +306,6 @@ class _Section extends StatelessWidget {
         ),
       ),
     ],
-  );
-}
-
-/// Réglage avec sa valeur dessous, comme dans WhatsApp (« Ton prénom » / « Made »).
-class _Row extends StatelessWidget {
-  const _Row({required this.icon, required this.title, required this.value, required this.onTap});
-
-  final IconData icon;
-  final String title, value;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => ListTile(
-    leading: Icon(icon),
-    title: Text(title),
-    subtitle: Text(value, maxLines: 1, overflow: TextOverflow.ellipsis),
-    onTap: onTap,
   );
 }
 

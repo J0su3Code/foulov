@@ -10,8 +10,9 @@ import 'chat_screen.dart';
 import 'chat_service.dart';
 import 'push_service.dart';
 
-/// L'espace du couple, organisé comme WhatsApp : trois onglets (Nous · Souvenirs · Lettres) et, par-dessus,
-/// la conversation, qui s'ouvre depuis sa ligne dans « Nous » (ou depuis une notification) et glisse de la droite.
+/// L'espace du couple, organisé comme WhatsApp : une barre du bas Nous · Messages · Souvenirs · Lettres.
+/// « Messages » (ou une notification) ouvre la conversation par-dessus, qui glisse de la droite et cache la barre,
+/// comme une discussion ouverte dans WhatsApp ; le retour ramène à l'onglet d'où l'on vient.
 ///
 /// La conversation reste construite quand elle est fermée : brouillon, défilement et photos déjà déchiffrées
 /// sont là quand on y revient.
@@ -34,7 +35,7 @@ class HomeShell extends StatefulWidget {
 }
 
 class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMixin {
-  /// Onglet : 0 Nous, 1 Souvenirs, 2 Lettres.
+  /// Page affichée sous la conversation : 0 Nous, 1 Souvenirs, 2 Lettres (dans la barre : 0, 2, 3 ; 1 = Messages).
   int _tab = 0;
 
   /// Conversation ouverte (ou en train de s'ouvrir).
@@ -122,13 +123,7 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
                 body: IndexedStack(
                   index: _tab,
                   children: [
-                    NousScreen(
-                      chat: s,
-                      onOpenChat: _openChat,
-                      onOpenLetters: () => _go(2),
-                      onShowSymbols: widget.onShowSymbols,
-                      onSignOut: widget.onSignOut,
-                    ),
+                    NousScreen(chat: s, onShowSymbols: widget.onShowSymbols, onSignOut: widget.onSignOut),
                     SouvenirsScreen(chat: s),
                     LettersScreen(chat: s),
                   ],
@@ -143,14 +138,19 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
                         border: Border(top: BorderSide(color: Theme.of(context).colorScheme.outline, width: .6)),
                       ),
                       child: NavigationBar(
-                        selectedIndex: _tab,
-                        onDestinationSelected: _go,
+                        selectedIndex: const [0, 2, 3][_tab],
+                        onDestinationSelected: (i) => i == 1 ? _openChat() : _go(const [0, 0, 1, 2][i]),
                         destinations: [
-                          NavigationDestination(
-                            icon: _badge(unread, const Icon(Icons.favorite_border_rounded)),
-                            selectedIcon: _badge(unread, const Icon(Icons.favorite_rounded)),
+                          const NavigationDestination(
+                            icon: Icon(Icons.favorite_border_rounded),
+                            selectedIcon: Icon(Icons.favorite_rounded),
                             label: 'Nous',
-                            tooltip: unread > 0 ? 'Nous, $unread message${unread > 1 ? 's' : ''} non lu' : 'Nous',
+                          ),
+                          NavigationDestination(
+                            icon: _badge(unread, const Icon(Icons.chat_bubble_outline_rounded)),
+                            selectedIcon: _badge(unread, const Icon(Icons.chat_bubble_rounded)),
+                            label: 'Messages',
+                            tooltip: unread > 0 ? 'Messages, $unread non lu${unread > 1 ? 's' : ''}' : 'Messages',
                           ),
                           const NavigationDestination(
                             icon: Icon(Icons.photo_library_outlined),
@@ -197,6 +197,15 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
                     // « Lu » seulement quand la conversation est vraiment sous les yeux.
                     active: _chat,
                     onBack: _closeChat,
+                    // Le profil du couple, c'est « Nous » ; les médias, « Souvenirs ».
+                    onProfile: () {
+                      _go(0);
+                      _closeChat();
+                    },
+                    onMedia: () {
+                      _go(1);
+                      _closeChat();
+                    },
                     back: _chatBack,
                     bottomInset: MediaQuery.paddingOf(context).bottom,
                   ),

@@ -15,7 +15,8 @@ import '../space/personalize_screen.dart';
 import '../space/widgets.dart';
 import 'bubble_look.dart';
 import 'media_preview.dart';
-import 'space_screen.dart';
+import '../space/edit_profile_screen.dart';
+import 'space_screen.dart' show daysTogether;
 import 'expression_panel.dart';
 import 'stickers.dart';
 import 'view_once.dart';
@@ -32,9 +33,14 @@ class ChatScreen extends StatefulWidget {
     required this.onSignOut,
     this.active = true,
     this.onBack,
+    this.onProfile,
+    this.onMedia,
     this.back,
     this.bottomInset = 0,
   });
+
+  /// « Voir le profil » (toucher le nom en haut, comme « Infos du contact » sur WhatsApp) et « Photos et vidéos ».
+  final VoidCallback? onProfile, onMedia;
 
   /// Retour du système : la conversation le traite d'abord (voir [ChatBack]).
   final ChatBack? back;
@@ -675,13 +681,14 @@ class _ChatScreenState extends State<ChatScreen> {
               children: [
                 _Header(
                   onBack: widget.onBack,
+                  onProfile: widget.onProfile,
+                  onMedia: widget.onMedia,
                   service: _s,
                   since: widget.since,
                   onShowSymbols: widget.onShowSymbols,
                   onSignOut: widget.onSignOut,
                 ),
-                if (_s.profile.myName == null)
-                  _NameNudge(service: _s, onShowSymbols: widget.onShowSymbols, onSignOut: widget.onSignOut),
+                if (_s.profile.myName == null) _NameNudge(service: _s),
                 if (_s.partnerKeyChanged) _KeyChanged(onVerify: widget.onShowSymbols),
                 Expanded(
                   child: ChatWallpaper(
@@ -873,9 +880,11 @@ class _Header extends StatelessWidget {
     required this.onShowSymbols,
     required this.onSignOut,
     this.onBack,
+    this.onProfile,
+    this.onMedia,
   });
 
-  final VoidCallback? onBack;
+  final VoidCallback? onBack, onProfile, onMedia;
   final ChatService service;
   final DateTime? since;
   final VoidCallback onShowSymbols;
@@ -909,8 +918,7 @@ class _Header extends StatelessWidget {
             Expanded(
               child: InkWell(
                 borderRadius: BorderRadius.circular(12),
-                onTap: () =>
-                    _push(context, SpaceScreen(service: service, onShowSymbols: onShowSymbols, onSignOut: onSignOut)),
+                onTap: onProfile ?? () => _push(context, EditProfileScreen(chat: service)),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   child: Row(
@@ -962,12 +970,16 @@ class _Header extends StatelessWidget {
               tooltip: 'Plus d\'options',
               icon: const Icon(Icons.more_vert_rounded),
               position: PopupMenuPosition.under,
-              onSelected: (v) => v == 0
-                  ? _push(context, PersonalizeScreen(space: space))
-                  : _push(context, SpaceScreen(service: service, onShowSymbols: onShowSymbols, onSignOut: onSignOut)),
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 0, child: Text('Fond d\'écran et bulles')),
-                PopupMenuItem(value: 1, child: Text('Réglages de la bulle')),
+              // Comme le menu d'une discussion WhatsApp : le profil, les médias, le fond d'écran.
+              onSelected: (v) => switch (v) {
+                0 => (onProfile ?? () => _push(context, EditProfileScreen(chat: service)))(),
+                1 => onMedia?.call(),
+                _ => _push(context, PersonalizeScreen(space: space)),
+              },
+              itemBuilder: (_) => [
+                const PopupMenuItem(value: 0, child: Text('Voir le profil')),
+                if (onMedia != null) const PopupMenuItem(value: 1, child: Text('Photos et vidéos')),
+                const PopupMenuItem(value: 2, child: Text('Fond d\'écran')),
               ],
             ),
           ],
@@ -979,10 +991,9 @@ class _Header extends StatelessWidget {
 
 /// Invite douce, tant que tu n'as pas donné ton prénom à ton amour.
 class _NameNudge extends StatelessWidget {
-  const _NameNudge({required this.service, required this.onShowSymbols, required this.onSignOut});
+  const _NameNudge({required this.service});
 
   final ChatService service;
-  final VoidCallback onShowSymbols, onSignOut;
 
   @override
   Widget build(BuildContext context) {
@@ -1004,11 +1015,8 @@ class _NameNudge extends StatelessWidget {
             ),
           ),
           TextButton(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => SpaceScreen(service: service, onShowSymbols: onShowSymbols, onSignOut: onSignOut),
-              ),
-            ),
+            onPressed: () =>
+                Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => EditProfileScreen(chat: service))),
             child: const Text('Ajouter'),
           ),
         ],

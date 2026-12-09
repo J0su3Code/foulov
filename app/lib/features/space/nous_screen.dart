@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import '../../src/rust/api/device.dart';
 import '../../src/rust/api/space.dart';
 import '../../theme/foulov_theme.dart';
-import '../chat/chat_screen.dart' show messageSnippet;
 import '../chat/chat_service.dart';
 import '../chat/space_screen.dart';
 import '../dates/reminders.dart';
@@ -18,21 +17,14 @@ import 'widgets.dart';
 /// - Haut (profil X / Facebook) : couverture bord à bord sous la barre d'état, bouton rond sombre posé dessus,
 ///   photo de profil qui chevauche la couverture à gauche, « Modifier » en bouton contour à droite.
 /// - Dessous (X) : prénoms, bio, lignes d'infos à petite icône (depuis quand, prochaine date), ligne de chiffres.
-/// - Boutons (profil Instagram) : Message (plein), Instant, Lettre ; instants en ronds comme les « à la une ».
-/// - Liste (WhatsApp) : la conversation, les lettres qui attendent, la flamme, votre histoire.
+/// - Boutons (profil Instagram) : Instant, Lettre ; instants en ronds comme les « à la une ».
+/// - Liste (WhatsApp) : la flamme, votre histoire. Les messages et les lettres ont leur onglet (avec pastille).
 /// En faisant défiler, la barre du haut devient pleine avec vos prénoms (comme X).
 class NousScreen extends StatefulWidget {
-  const NousScreen({
-    super.key,
-    required this.chat,
-    required this.onOpenChat,
-    required this.onOpenLetters,
-    required this.onShowSymbols,
-    required this.onSignOut,
-  });
+  const NousScreen({super.key, required this.chat, required this.onShowSymbols, required this.onSignOut});
 
   final ChatService chat;
-  final VoidCallback onOpenChat, onOpenLetters, onShowSymbols, onSignOut;
+  final VoidCallback onShowSymbols, onSignOut;
 
   @override
   State<NousScreen> createState() => _NousScreenState();
@@ -73,7 +65,6 @@ class _NousScreenState extends State<NousScreen> {
         final top = MediaQuery.paddingOf(context).top;
         final since = parseIso(chat.profile.togetherSince);
         final flame = space.stats?.flameDays ?? 0;
-        final unread = chat.messages.where((m) => !m.fromMe && m.status == 0 && !m.deleted).length;
         final hasCover = space.cover != null;
         return Scaffold(
           body: Stack(
@@ -92,8 +83,6 @@ class _NousScreenState extends State<NousScreen> {
                   ),
                   SliverToBoxAdapter(
                     child: _ProfileButtons(
-                      unread: unread,
-                      onMessage: widget.onOpenChat,
                       onMoment: () => composeMoment(context, space),
                       onLetter: () => Navigator.of(
                         context,
@@ -106,16 +95,6 @@ class _NousScreenState extends State<NousScreen> {
                       const Divider(height: 1),
                       const SizedBox(height: 6),
                       _HistoryCard(chat: chat),
-                      _Conversation(chat: chat, onTap: widget.onOpenChat),
-                      if (space.unreadLetters > 0)
-                        _Row(
-                          leading: const GlowIcon(Icons.mail_outline_rounded, accent: true),
-                          title: space.unreadLetters == 1
-                              ? 'Une lettre de ${chat.partnerLabel} t\'attend'
-                              : '${space.unreadLetters} lettres de ${chat.partnerLabel} t\'attendent',
-                          onTap: widget.onOpenLetters,
-                          trailing: _Count(space.unreadLetters),
-                        ),
                       if (flame > 0)
                         _Row(
                           leading: GlowIcon(
@@ -465,160 +444,14 @@ class _HistoryCard extends StatelessWidget {
   }
 }
 
-/// La conversation, comme une ligne de la liste WhatsApp : photo, prénom, heure du dernier message ;
-/// en dessous l'aperçu (avec les coches si c'est toi), « écrit… », et le nombre de messages non lus.
-class _Conversation extends StatelessWidget {
-  const _Conversation({required this.chat, required this.onTap});
-
-  final ChatService chat;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = context.cs;
-    final last = chat.messages.firstOrNull;
-    final unread = chat.messages.where((m) => !m.fromMe && m.status == 0 && !m.deleted).length;
-    final muted = cs.onSurfaceVariant;
-    Widget preview;
-    if (chat.partnerTyping) {
-      preview = Text(
-        'écrit…',
-        style: TextStyle(fontSize: 15, color: cs.primary, fontWeight: FontWeight.w500),
-      );
-    } else if (last == null) {
-      preview = Text('Écris votre premier message', style: TextStyle(fontSize: 15, color: muted));
-    } else {
-      final (icon, text) = messageSnippet(last);
-      final strong = unread > 0;
-      final color = strong ? cs.onSurface : muted;
-      preview = Row(
-        children: [
-          if (last.fromMe && !last.deleted) ...[
-            Icon(
-              switch (last.status) {
-                0 => Icons.schedule_rounded,
-                1 => Icons.check_rounded,
-                _ => Icons.done_all_rounded,
-              },
-              size: 17,
-              color: last.status >= 3 ? cs.primary : muted,
-            ),
-            const SizedBox(width: 3),
-          ],
-          if (icon != null) ...[Icon(icon, size: 16, color: color), const SizedBox(width: 4)],
-          Expanded(
-            child: Text(
-              text.replaceAll('\n', ' '),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 15,
-                color: color,
-                fontWeight: strong ? FontWeight.w500 : FontWeight.w400,
-                fontStyle: last.deleted ? FontStyle.italic : null,
-              ),
-            ),
-          ),
-        ],
-      );
-    }
-    return Semantics(
-      button: true,
-      label: unread > 0
-          ? 'Conversation avec ${chat.partnerLabel}, $unread message${unread > 1 ? 's' : ''} non lu${unread > 1 ? 's' : ''}'
-          : 'Conversation avec ${chat.partnerLabel}',
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-          child: Row(
-            children: [
-              CoupleAvatar(space: chat.space, size: 54),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            chat.partnerLabel,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, letterSpacing: -.2),
-                          ),
-                        ),
-                        if (last != null)
-                          Text(
-                            listTime(last.sentAt),
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              color: unread > 0 ? cs.primary : muted,
-                              fontWeight: unread > 0 ? FontWeight.w600 : FontWeight.w400,
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 3),
-                    Row(
-                      children: [
-                        Expanded(child: preview),
-                        if (unread > 0) ...[const SizedBox(width: 8), _Count(unread)],
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Heure d'une ligne de liste, comme WhatsApp : « 20:21 », « Hier », « mardi », « 12/03/25 ».
-String listTime(int ms) {
-  final d = DateTime.fromMillisecondsSinceEpoch(ms);
-  final now = DateTime.now();
-  final days = DateTime(now.year, now.month, now.day).difference(DateTime(d.year, d.month, d.day)).inDays;
-  String two(int n) => n.toString().padLeft(2, '0');
-  if (days <= 0) return '${two(d.hour)}:${two(d.minute)}';
-  if (days == 1) return 'Hier';
-  if (days < 7) return weekdays[d.weekday - 1];
-  return '${two(d.day)}/${two(d.month)}/${two(d.year % 100)}';
-}
-
-/// Pastille ronde du nombre de non-lus.
-class _Count extends StatelessWidget {
-  const _Count(this.n);
-
-  final int n;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    constraints: const BoxConstraints(minWidth: 22),
-    height: 22,
-    padding: const EdgeInsets.symmetric(horizontal: 6),
-    alignment: Alignment.center,
-    decoration: BoxDecoration(color: context.cs.primary, borderRadius: BorderRadius.circular(11)),
-    child: Text(
-      n > 99 ? '99+' : '$n',
-      style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
-    ),
-  );
-}
-
 /// Ligne de l'accueil : icône, titre, sous-titre, et à droite une valeur ou un chevron.
 class _Row extends StatelessWidget {
-  const _Row({required this.leading, required this.title, this.subtitle, this.onTap, this.trailing});
+  const _Row({required this.leading, required this.title, this.subtitle, this.onTap});
 
   final Widget leading;
   final String title;
   final String? subtitle;
   final VoidCallback? onTap;
-  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -653,8 +486,7 @@ class _Row extends StatelessWidget {
                 ],
               ),
             ),
-            if (trailing != null) Padding(padding: const EdgeInsets.only(left: 8), child: trailing),
-            if (trailing == null && onTap != null)
+            if (onTap != null)
               Padding(
                 padding: const EdgeInsets.only(left: 4),
                 child: Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant.withValues(alpha: .7)),
@@ -950,63 +782,31 @@ class _ProfileHeader extends StatelessWidget {
   }
 }
 
-/// Boutons sous le profil, comme sur le profil de quelqu'un dans Instagram : même largeur, gris, texte court ;
-/// le premier (Message) plein, avec les non-lus.
+/// Boutons sous le profil, comme sur un profil Instagram : même largeur, gris, texte court.
+/// (Les messages sont dans la barre du bas, comme dans toutes les messageries.)
 class _ProfileButtons extends StatelessWidget {
-  const _ProfileButtons({
-    required this.unread,
-    required this.onMessage,
-    required this.onMoment,
-    required this.onLetter,
-  });
+  const _ProfileButtons({required this.onMoment, required this.onLetter});
 
-  final int unread;
-  final VoidCallback onMessage, onMoment, onLetter;
+  final VoidCallback onMoment, onLetter;
 
   @override
   Widget build(BuildContext context) {
     final cs = context.cs;
-    Widget button(String label, VoidCallback onTap, {bool primary = false, int count = 0}) => Expanded(
+    Widget button(String label, VoidCallback onTap) => Expanded(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 3),
-        child: Semantics(
-          button: true,
-          label: count > 0 ? '$label, $count non lu${count > 1 ? 's' : ''}' : label,
-          excludeSemantics: true,
-          child: Material(
-            color: primary ? cs.primary : context.love.surface2,
-            borderRadius: BorderRadius.circular(10),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: onTap,
-              child: SizedBox(
-                height: 38,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      label,
-                      style: TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w600,
-                        color: primary ? Colors.white : cs.onSurface,
-                      ),
-                    ),
-                    if (count > 0) ...[
-                      const SizedBox(width: 6),
-                      Container(
-                        constraints: const BoxConstraints(minWidth: 20),
-                        height: 20,
-                        padding: const EdgeInsets.symmetric(horizontal: 5),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
-                        child: Text(
-                          count > 99 ? '99+' : '$count',
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: cs.primary),
-                        ),
-                      ),
-                    ],
-                  ],
+        child: Material(
+          color: context.love.surface2,
+          borderRadius: BorderRadius.circular(10),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: SizedBox(
+              height: 38,
+              child: Center(
+                child: Text(
+                  label,
+                  style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: cs.onSurface),
                 ),
               ),
             ),
@@ -1016,13 +816,7 @@ class _ProfileButtons extends StatelessWidget {
     );
     return Padding(
       padding: const EdgeInsets.fromLTRB(13, 16, 13, 4),
-      child: Row(
-        children: [
-          button('Message', onMessage, primary: true, count: unread),
-          button('Instant', onMoment),
-          button('Lettre', onLetter),
-        ],
-      ),
+      child: Row(children: [button('Partager un instant', onMoment), button('Écrire une lettre', onLetter)]),
     );
   }
 }

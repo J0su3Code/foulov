@@ -108,6 +108,22 @@
   photos) ; boutons Message / Instant / Lettre façon Instagram ; ronds des instants ; puis lignes WhatsApp
   (conversation, lettres, flamme, Notre histoire). La barre devient pleine avec les prénoms en défilant (comme X).
   Les grosses tuiles inventées de la version précédente sont retirées. Vu sur Pixel 8 et compte démo, jour et nuit.
+- (9 déc., 3e retour, accueil validé « beaucoup mieux ») Plan de travail, dans l'ordre :
+  1. Navigation : **Messages dans la barre du bas** comme les autres apps (plus de bouton Message sur le profil) ;
+     boutons éparpillés qui mènent au même endroit (surtout les réglages) → un seul chemin par chose.
+  2. Émojis : touche **effacer** dans le panneau sans ouvrir le clavier ; une action de trop pour retrouver ses
+     émojis → copier WhatsApp (icônes, comportements).
+  3. Souvenirs : pouvoir **créer un album et importer** photos et vidéos depuis Souvenirs (retour d'utilisateurs) ;
+     **glisser** d'une photo à l'autre dans la visionneuse.
+  4. Lettres : reprendre la mise en forme de l'app « Lettre ouverte » de l'utilisateur (`~/Desktop/PROJETS/APPLICATIONS/`).
+  5. Intérieur : fonds d'écran, bulles, couleurs, motifs à refaire « réels et sérieux », finitions dignes d'une vraie app.
+  6. Relire tout soi-même avant de rendre ; donner une note honnête du côté « natif ».
+  - ✅ 1 fait : barre du bas Nous · Messages (pastille des non-lus, ouvre la conversation par-dessus) · Souvenirs ·
+    Lettres (`home_shell.dart`). Profil : plus de bouton Message ni de ligne de conversation ni de rappel des lettres
+    (ils ont leur onglet), boutons « Partager un instant » / « Écrire une lettre » (`nous_screen.dart`). Réglages :
+    un seul chemin (roue de l'accueil) ; dans la conversation, toucher le nom → profil du couple (onglet Nous),
+    menu ⋮ façon WhatsApp « Voir le profil · Photos et vidéos · Fond d'écran » (`chat_screen.dart`) ; section
+    « Vous deux » des Réglages retirée (déjà dans « Modifier », `space_screen.dart`).
 - Refonte de l'app sur `refonte-app` : à valider par l'utilisateur, puis 1.0.0+6. Pas encore revus en détail :
   personnalisation (cartes de thèmes encore en dégradé, c'est voulu : ce sont des thèmes au choix), visionneuse
   d'instants, création d'instant, écrans d'appairage (besoin d'un compte neuf), verrou, phrase de 24 mots.
@@ -149,5 +165,6 @@ Rapport : `docs/revue/2026-11-revue-securite.md` ; `docs/SECURITY.md` passé en 
 - Bibliothèque de stickers dans la base SQLCipher du téléphone, non sauvegardée pour l'instant.
 
 ## Prochaines étapes
+- Idées de l'utilisateur pour plus tard (9 déc.) : suivi des règles pour le couple (calcul, rappels), jeux à deux en direct.
 - Envoyer la demande d'accès à la production (9 déc.), attendre la réponse de Google, puis publier en Production.
 - Possible : inclure la bibliothèque de stickers dans la sauvegarde ; animations dans la grille du pack (miniatures fixes aujourd'hui).
