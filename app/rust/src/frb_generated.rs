@@ -3295,6 +3295,7 @@ fn wire__crate__api__space__space_send_letter_impl(
             let api_title = <String>::sse_decode(&mut deserializer);
             let api_body = <String>::sse_decode(&mut deserializer);
             let api_open_at = <Option<i64>>::sse_decode(&mut deserializer);
+            let api_style = <String>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
@@ -3304,6 +3305,7 @@ fn wire__crate__api__space__space_send_letter_impl(
                             api_title,
                             api_body,
                             api_open_at,
+                            api_style,
                         )?;
                         std::result::Result::Ok(output_ok)
                     })(),
@@ -3986,6 +3988,7 @@ impl SseDecode for crate::api::space::Letter {
         let mut var_readAt = <Option<i64>>::sse_decode(deserializer);
         let mut var_starred = <bool>::sse_decode(deserializer);
         let mut var_sealed = <bool>::sse_decode(deserializer);
+        let mut var_style = <String>::sse_decode(deserializer);
         return crate::api::space::Letter {
             id: var_id,
             from_me: var_fromMe,
@@ -3996,6 +3999,7 @@ impl SseDecode for crate::api::space::Letter {
             read_at: var_readAt,
             starred: var_starred,
             sealed: var_sealed,
+            style: var_style,
         };
     }
 }
@@ -5079,6 +5083,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::space::Letter {
             self.read_at.into_into_dart().into_dart(),
             self.starred.into_into_dart().into_dart(),
             self.sealed.into_into_dart().into_dart(),
+            self.style.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -5681,6 +5686,7 @@ impl SseEncode for crate::api::space::Letter {
         <Option<i64>>::sse_encode(self.read_at, serializer);
         <bool>::sse_encode(self.starred, serializer);
         <bool>::sse_encode(self.sealed, serializer);
+        <String>::sse_encode(self.style, serializer);
     }
 }
 

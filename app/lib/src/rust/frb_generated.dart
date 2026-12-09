@@ -443,6 +443,7 @@ abstract class RustLibApi extends BaseApi {
     required String title,
     required String body,
     PlatformInt64? openAt,
+    required String style,
   });
 
   Future<PendingUpload> crateApiSpaceSpaceSetPicture({
@@ -3432,6 +3433,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     required String title,
     required String body,
     PlatformInt64? openAt,
+    required String style,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -3441,6 +3443,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(title, serializer);
           sse_encode_String(body, serializer);
           sse_encode_opt_box_autoadd_i_64(openAt, serializer);
+          sse_encode_String(style, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -3453,7 +3456,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_AnyhowException,
         ),
         constMeta: kCrateApiSpaceSpaceSendLetterConstMeta,
-        argValues: [partner, title, body, openAt],
+        argValues: [partner, title, body, openAt, style],
         apiImpl: this,
       ),
     );
@@ -3462,7 +3465,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiSpaceSpaceSendLetterConstMeta =>
       const TaskConstMeta(
         debugName: "space_send_letter",
-        argNames: ["partner", "title", "body", "openAt"],
+        argNames: ["partner", "title", "body", "openAt", "style"],
       );
 
   @override
@@ -4106,8 +4109,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Letter dco_decode_letter(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 9)
-      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    if (arr.length != 10)
+      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
     return Letter(
       id: dco_decode_String(arr[0]),
       fromMe: dco_decode_bool(arr[1]),
@@ -4118,6 +4121,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       readAt: dco_decode_opt_box_autoadd_i_64(arr[6]),
       starred: dco_decode_bool(arr[7]),
       sealed: dco_decode_bool(arr[8]),
+      style: dco_decode_String(arr[9]),
     );
   }
 
@@ -4876,6 +4880,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_readAt = sse_decode_opt_box_autoadd_i_64(deserializer);
     var var_starred = sse_decode_bool(deserializer);
     var var_sealed = sse_decode_bool(deserializer);
+    var var_style = sse_decode_String(deserializer);
     return Letter(
       id: var_id,
       fromMe: var_fromMe,
@@ -4886,6 +4891,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       readAt: var_readAt,
       starred: var_starred,
       sealed: var_sealed,
+      style: var_style,
     );
   }
 
@@ -5755,6 +5761,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_i_64(self.readAt, serializer);
     sse_encode_bool(self.starred, serializer);
     sse_encode_bool(self.sealed, serializer);
+    sse_encode_String(self.style, serializer);
   }
 
   @protected

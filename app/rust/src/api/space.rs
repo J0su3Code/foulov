@@ -222,6 +222,8 @@ pub struct Letter {
     pub read_at: Option<i64>,
     pub starred: bool,
     pub sealed: bool,
+    /// Mise en forme (« clé=valeur;… »), vide pour une lettre simple.
+    pub style: String,
 }
 
 pub struct SentLetter {
@@ -240,6 +242,7 @@ fn letter(l: core::Letter) -> Letter {
         read_at: l.read_at,
         starred: l.starred,
         sealed: l.sealed,
+        style: l.style,
     }
 }
 
@@ -247,9 +250,15 @@ pub fn space_letters() -> anyhow::Result<Vec<Letter>> {
     with_device(|d| Ok(d.letters()?.into_iter().map(letter).collect()))
 }
 
-pub fn space_send_letter(partner: String, title: String, body: String, open_at: Option<i64>) -> anyhow::Result<SentLetter> {
+pub fn space_send_letter(
+    partner: String,
+    title: String,
+    body: String,
+    open_at: Option<i64>,
+    style: String,
+) -> anyhow::Result<SentLetter> {
     with_device(|d| {
-        let (l, o) = d.send_letter(&partner, &title, &body, open_at)?;
+        let (l, o) = d.send_styled_letter(&partner, &title, &body, open_at, &style)?;
         Ok(SentLetter { letter: letter(l), outgoing: o.into() })
     })
 }

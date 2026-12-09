@@ -95,6 +95,12 @@ flutter:
 
   assets:
     - assets/brand/
+    # Carte de relief du papier des lettres (reprise de Lettre Ouverte, sans perte : c'est du bruit).
+    - assets/papers/
+
+  # Matière du papier des lettres (grain, fibres, épair), dessinée par le GPU.
+  shaders:
+    - shaders/paper.frag
 
   # Inter (SIL OFL, assets/fonts/OFL-Inter.txt), la police du site : réduite aux caractères latins.
   fonts:
@@ -112,6 +118,28 @@ flutter:
         - asset: assets/fonts/InterDisplay-SemiBold.ttf
           weight: 600
         - asset: assets/fonts/InterDisplay-Bold.ttf
+          weight: 700
+    # Écritures des lettres (reprises de Lettre Ouverte, réduites au latin ; licences dans assets/fonts/letters/).
+    - family: Literata
+      fonts:
+        - asset: assets/fonts/letters/Literata-Regular.ttf
+        - asset: assets/fonts/letters/Literata-Italic.ttf
+          style: italic
+        - asset: assets/fonts/letters/Literata-Medium.ttf
+          weight: 500
+    - family: Caveat
+      fonts:
+        - asset: assets/fonts/letters/Caveat-Variable.ttf
+    - family: ShadowsIntoLight
+      fonts:
+        - asset: assets/fonts/letters/ShadowsIntoLight-Regular.ttf
+    - family: HomemadeApple
+      fonts:
+        - asset: assets/fonts/letters/HomemadeApple-Regular.ttf
+    - family: CourierPrime
+      fonts:
+        - asset: assets/fonts/letters/CourierPrime-Regular.ttf
+        - asset: assets/fonts/letters/CourierPrime-Bold.ttf
           weight: 700
 
 

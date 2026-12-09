@@ -365,8 +365,15 @@ class SpaceService extends ChangeNotifier {
 
   int get unreadLetters => letters.where((l) => !l.fromMe && !l.sealed && l.readAt == null).length;
 
-  Future<void> sendLetter(String title, String body, {DateTime? openAt}) async {
-    await spaceSendLetter(partner: _partner, title: title, body: body, openAt: openAt?.millisecondsSinceEpoch);
+  /// `style` : mise en forme (papier, écriture, encre…), « clé=valeur;… » (`LetterStyle.encode`).
+  Future<void> sendLetter(String title, String body, {DateTime? openAt, String style = ''}) async {
+    await spaceSendLetter(
+      partner: _partner,
+      title: title,
+      body: body,
+      openAt: openAt?.millisecondsSinceEpoch,
+      style: style,
+    );
     await _letters();
     _notify();
     unawaited(chat.flush());

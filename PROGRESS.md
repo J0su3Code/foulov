@@ -154,6 +154,22 @@
       démo, annulés à chaque fois (rien envoyé). **Pas testé de bout en bout** : l'import réel (il enverrait à l'autre
       téléphone) et la lecture d'une vidéo dans le carrousel (aucune vidéo sur les émulateurs) → à essayer sur les
       téléphones de l'utilisateur.
+  - ✅ 4 fait : **mise en forme des lettres reprise de l'app Lettre Ouverte** (moteur copié dans
+    `app/lib/features/letter/` : `letter_style.dart`, `paper_look.dart`, `paper_assets.dart`, `letter_painters.dart`,
+    `ink_text.dart`, `letter_sheet.dart` ; shader `app/shaders/paper.frag`, carte `assets/papers/paper_map.webp`
+    gardée **sans perte** — compressée, le grain changeait trop —, écritures Literata, Caveat, Homemade Apple,
+    Shadows Into Light, Courier Prime réduites au latin dans `assets/fonts/letters/` avec leurs licences).
+    - Écrire (`letters_screen.dart`) : on écrit directement sur la feuille (date, titre souligné, signature) ; en bas
+      l'**atelier** (`letter/atelier.dart`) Papier · Écriture · Encre · Stylo · Lignes · Bords · Pli, chaque
+      échantillon dessiné par le vrai moteur ; au-dessus du clavier **B / I / U** (`**gras**`, `*italique*`,
+      `__souligné__`, marques pâles à l'écriture, retirées à la lecture). Le dernier style est retenu
+      (`foulov.letter_style`), le brouillon reste le temps de la session. Mentions `@pseudo` retirées (inutiles à deux).
+    - Lire : la lettre s'affiche sur sa feuille, encre de plume qui s'épuise, grain du papier ; les anciennes
+      lettres (sans style) sur la feuille par défaut ; pas de signature en double si la lettre finit par le prénom.
+    - Cœur : `pb::Letter.style` = **champ 6** (une ancienne version l'ignore et montre la lettre simple ; les marques
+      `**` y restent visibles), colonne `letters.style` (migration), `send_styled_letter`, filtre `clean_style`
+      (style étrange ignoré), sauvegarde (champ 9) et renvoi des lettres. Test `lettre_mise_en_forme`.
+    - Testé : lecture et atelier sur le compte démo, frappe + gras sur Pixel 8 ; rien envoyé.
 - Refonte de l'app sur `refonte-app` : à valider par l'utilisateur, puis 1.0.0+6. Pas encore revus en détail :
   personnalisation (cartes de thèmes encore en dégradé, c'est voulu : ce sont des thèmes au choix), visionneuse
   d'instants, création d'instant, écrans d'appairage (besoin d'un compte neuf), verrou, phrase de 24 mots.

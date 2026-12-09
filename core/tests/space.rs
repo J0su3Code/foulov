@@ -239,6 +239,28 @@ fn lettres_et_capsules() {
 }
 
 #[test]
+fn lettre_mise_en_forme() {
+    let dir = tempfile::tempdir().unwrap();
+    let (mut ines, mut malik) = couple(dir.path());
+    let style = "p=ivoire;h=caveat;i=bleu;r=lined;b=deckled;f=trifold;n=plume";
+    let (l, o) = malik.send_styled_letter(INES, "Pour toi", "**Mon cœur**,\n\nje t'aime.", None, style).unwrap();
+    assert_eq!(l.style, style);
+    deliver(&mut malik, &mut ines, MALIK, &o);
+    assert_eq!(ines.letters().unwrap()[0].style, style, "la mise en forme voyage avec la lettre");
+
+    // Une mise en forme étrange est ignorée : la lettre arrive quand même, simple.
+    let (_, o) = malik.send_styled_letter(INES, "Deux", "Encore.", None, "p=<script>").unwrap();
+    deliver(&mut malik, &mut ines, MALIK, &o);
+    assert!(ines.letters().unwrap().iter().any(|x| x.title == "Deux" && x.style.is_empty()));
+
+    // Elle survit à la sauvegarde.
+    let backup = ines.export_backup(&[9; 32]).unwrap();
+    let mut fresh = Device::open(&dir.path().join("fresh.db"), &[3; 32]).unwrap();
+    fresh.import_backup(&[9; 32], &backup).unwrap();
+    assert!(fresh.letters().unwrap().iter().any(|x| x.style == style));
+}
+
+#[test]
 fn chiffres_et_sauvegarde() {
     let dir = tempfile::tempdir().unwrap();
     let (mut ines, mut malik) = couple(dir.path());

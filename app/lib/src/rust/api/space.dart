@@ -156,11 +156,13 @@ Future<SentLetter> spaceSendLetter({
   required String title,
   required String body,
   PlatformInt64? openAt,
+  required String style,
 }) => RustLib.instance.api.crateApiSpaceSpaceSendLetter(
   partner: partner,
   title: title,
   body: body,
   openAt: openAt,
+  style: style,
 );
 
 Future<Outgoing?> spaceReadLetter({
@@ -273,6 +275,9 @@ class Letter {
   final bool starred;
   final bool sealed;
 
+  /// Mise en forme (« clé=valeur;… »), vide pour une lettre simple.
+  final String style;
+
   const Letter({
     required this.id,
     required this.fromMe,
@@ -283,6 +288,7 @@ class Letter {
     this.readAt,
     required this.starred,
     required this.sealed,
+    required this.style,
   });
 
   @override
@@ -295,7 +301,8 @@ class Letter {
       openAt.hashCode ^
       readAt.hashCode ^
       starred.hashCode ^
-      sealed.hashCode;
+      sealed.hashCode ^
+      style.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -310,7 +317,8 @@ class Letter {
           openAt == other.openAt &&
           readAt == other.readAt &&
           starred == other.starred &&
-          sealed == other.sealed;
+          sealed == other.sealed &&
+          style == other.style;
 }
 
 class Moment {

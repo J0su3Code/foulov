@@ -156,6 +156,8 @@ pub mod bpb {
         pub read_at: Option<i64>,
         #[prost(bool, tag = "8")]
         pub starred: bool,
+        #[prost(string, tag = "9")]
+        pub style: String,
     }
 
     #[derive(Clone, PartialEq, prost::Message)]
@@ -370,7 +372,7 @@ impl Device {
                 a.items = items.query_map(params![a.id], |r| r.get(0)).map_err(db)?.collect::<Result<_, _>>().map_err(db)?;
             }
             let mut st = c
-                .prepare("SELECT id, from_me, title, body, sent_at, open_at, read_at, starred FROM letters")
+                .prepare("SELECT id, from_me, title, body, sent_at, open_at, read_at, starred, style FROM letters")
                 .map_err(db)?;
             b.letters = st
                 .query_map([], |r| {
@@ -383,6 +385,7 @@ impl Device {
                         open_at: r.get(5)?,
                         read_at: r.get(6)?,
                         starred: r.get(7)?,
+                        style: r.get(8)?,
                     })
                 })
                 .map_err(db)?
@@ -494,9 +497,9 @@ impl Device {
             for l in &b.letters {
                 sum.letters += c
                     .execute(
-                        "INSERT OR IGNORE INTO letters (id, from_me, title, body, sent_at, open_at, read_at, starred)
-                         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
-                        params![l.id, l.from_me, l.title, l.body, l.sent_at, l.open_at, l.read_at, l.starred],
+                        "INSERT OR IGNORE INTO letters (id, from_me, title, body, sent_at, open_at, read_at, starred, style)
+                         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+                        params![l.id, l.from_me, l.title, l.body, l.sent_at, l.open_at, l.read_at, l.starred, l.style],
                     )
                     .map_err(db)? as u32;
             }

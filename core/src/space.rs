@@ -335,6 +335,14 @@ pub struct Letter {
     pub read_at: Option<i64>,
     pub starred: bool,
     pub sealed: bool,
+    /// Mise en forme choisie par l'auteur (« clé=valeur;… »), vide pour une lettre simple.
+    pub style: String,
+}
+
+/// Mise en forme reçue : courte et faite de lettres, chiffres, `=`, `;`, `-`, `_`, `.` ; sinon ignorée.
+fn clean_style(s: &str) -> String {
+    let ok = s.len() <= 300 && s.chars().all(|c| c.is_ascii_alphanumeric() || "=;-_.".contains(c));
+    if ok { s.to_owned() } else { String::new() }
 }
 
 fn valid_letter(title: &str, body: &str) -> bool {
@@ -361,8 +369,8 @@ pub(crate) fn apply_letter(c: &rusqlite::Connection, x: pb::Letter) -> R<Receive
     };
     let n = c
         .execute(
-            "INSERT OR IGNORE INTO letters (id, from_me, title, body, sent_at, open_at) VALUES (?1, 0, ?2, ?3, ?4, ?5)",
-            params![id, title, x.body.trim_end(), sent_at, open_at],
+            "INSERT OR IGNORE INTO letters (id, from_me, title, body, sent_at, open_at, style) VALUES (?1, 0, ?2, ?3, ?4, ?5, ?6)",
+            params![id, title, x.body.trim_end(), sent_at, open_at, clean_style(&x.style)],
         )
         .map_err(db)?;
     Ok(if n > 0 { Received::Letters } else { Received::Nothing })
@@ -826,7 +834,7 @@ impl Device {
         let c = self.store.conn.lock();
         let now = now_ms();
         let mut st = c
-            .prepare("SELECT id, from_me, title, body, sent_at, open_at, read_at, starred FROM letters ORDER BY sent_at DESC, id")
+            .prepare("SELECT id, from_me, title, body, sent_at, open_at, read_at, starred, style FROM letters ORDER BY sent_at DESC, id")
             .map_err(db)?;
         let rows = st
             .query_map([], |r| {
@@ -842,6 +850,7 @@ impl Device {
                     read_at: r.get(6)?,
                     starred: r.get(7)?,
                     sealed,
+                    style: r.get(8)?,
                 })
             })
             .map_err(db)?;
@@ -850,6 +859,19 @@ impl Device {
 
     /// Envoie une lettre ; avec `open_at`, c'est une capsule qui ne s'ouvrira qu'à cette heure.
     pub fn send_letter(&mut self, partner: &str, title: &str, body: &str, open_at: Option<i64>) -> R<(Letter, Outgoing)> {
+        self.send_styled_letter(partner, title, body, open_at, "")
+    }
+
+    /// Comme [`send_letter`], avec sa mise en forme (papier, écriture, encre…, « clé=valeur;… »).
+    pub fn send_styled_letter(
+        &mut self,
+        partner: &str,
+        title: &str,
+        body: &str,
+        open_at: Option<i64>,
+        style: &str,
+    ) -> R<(Letter, Outgoing)> {
+        let style = clean_style(style);
         let title = clean_title(title, MAX_LETTER_TITLE).ok_or_else(|| bad("titre vide ou trop long"))?;
         let body = body.trim_end();
         if !valid_letter(&title, body) {
@@ -870,6 +892,7 @@ impl Device {
             read_at: None,
             starred: false,
             sealed: open_at.is_some(),
+            style: style.clone(),
         };
         let tx = self.store.conn.clone();
         let out = tx.atomically(|| {
@@ -877,11 +900,18 @@ impl Device {
                 .conn
                 .lock()
                 .execute(
-                    "INSERT INTO letters (id, from_me, title, body, sent_at, open_at) VALUES (?1, 1, ?2, ?3, ?4, ?5)",
-                    params![letter.id, title, body, now, open_at],
+                    "INSERT INTO letters (id, from_me, title, body, sent_at, open_at, style) VALUES (?1, 1, ?2, ?3, ?4, ?5, ?6)",
+                    params![letter.id, title, body, now, open_at, style],
                 )
                 .map_err(db)?;
-            let pbl = pb::Letter { id: id.to_vec(), sent_at: now as u64, title: title.clone(), body: body.to_owned(), open_at: open_at.map(|t| t as u64) };
+            let pbl = pb::Letter {
+                id: id.to_vec(),
+                sent_at: now as u64,
+                title: title.clone(),
+                body: body.to_owned(),
+                open_at: open_at.map(|t| t as u64),
+                style: style.clone(),
+            };
             self.enqueue(partner, pb::Body::Letter(pbl), None)
         })?;
         Ok((Letter { body: if letter.sealed { String::new() } else { letter.body.clone() }, ..letter }, out))
@@ -1034,18 +1064,21 @@ impl Device {
                 out.push(pb::Body::Picture(pb::Picture { slot, updated_at: at as u64, file }));
             }
             // Seulement les miennes : les siennes lui reviendraient comme venant de moi.
-            let mut st = c.prepare("SELECT id, title, body, sent_at, open_at FROM letters WHERE from_me = 1").map_err(db)?;
+            let mut st = c.prepare("SELECT id, title, body, sent_at, open_at, style FROM letters WHERE from_me = 1").map_err(db)?;
             for row in st
-                .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get(1)?, r.get(2)?, r.get::<_, i64>(3)?, r.get::<_, Option<i64>>(4)?)))
+                .query_map([], |r| {
+                    Ok((r.get::<_, String>(0)?, r.get(1)?, r.get(2)?, r.get::<_, i64>(3)?, r.get::<_, Option<i64>>(4)?, r.get(5)?))
+                })
                 .map_err(db)?
             {
-                let (id, title, body, sent_at, open_at) = row.map_err(db)?;
+                let (id, title, body, sent_at, open_at, style) = row.map_err(db)?;
                 out.push(pb::Body::Letter(pb::Letter {
                     id: wire_id(&id)?,
                     sent_at: sent_at as u64,
                     title,
                     body,
                     open_at: open_at.map(|x| x as u64),
+                    style,
                 }));
             }
             out

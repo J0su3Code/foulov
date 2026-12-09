@@ -232,6 +232,10 @@ pub mod pb {
         pub body: String,
         #[prost(uint64, optional, tag = "5")]
         pub open_at: Option<u64>,
+        /// Mise en forme (papier, écriture, encre…), « clé=valeur;… ». Vide : lettre simple. Une version qui ne la
+        /// connaît pas ignore ce champ et montre la lettre sans mise en forme.
+        #[prost(string, tag = "6")]
+        pub style: String,
     }
 
     /// Une date importante du couple (ou sa suppression).
