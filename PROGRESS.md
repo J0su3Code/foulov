@@ -98,6 +98,16 @@
   WhatsApp : **Message** (rouge, pastille des non-lus), Instant, Lettre (ouvre directement l'écriture). Ensuite les
   sections Messages (dernier message), Instants, Vous deux. Bouton appareil photo de la barre retiré (doublon).
   Vu sur Pixel 8 (sans couverture, jour et nuit) et sur le compte démo Pixel_7a (avec couverture et date).
+- (9 déc., 2e retour) Le profil du couple reste « caché » : il veut atterrir sur la couverture plein écran et la
+  photo de profil, la bio dessous comme l'app actuelle, les infos importantes (dates). Consigne : **copier** ce que
+  font bien les apps connues (profils X, Facebook, Instagram, WhatsApp), ne rien inventer.
+  → Accueil refait en copiant ces apps (`nous_screen.dart`) : couverture bord à bord sous la barre d'état (gris +
+  « Ajouter une couverture » sans photo, comme Facebook), bouton réglages rond sombre posé dessus, photo de profil qui
+  chevauche à gauche (anneau rouge = instant à voir, comme une story), « Modifier » en bouton contour à droite (X) ;
+  prénoms, bio, lignes d'infos à icône (ensemble depuis le…, prochaine date), chiffres façon X (jours, messages,
+  photos) ; boutons Message / Instant / Lettre façon Instagram ; ronds des instants ; puis lignes WhatsApp
+  (conversation, lettres, flamme, Notre histoire). La barre devient pleine avec les prénoms en défilant (comme X).
+  Les grosses tuiles inventées de la version précédente sont retirées. Vu sur Pixel 8 et compte démo, jour et nuit.
 - Refonte de l'app sur `refonte-app` : à valider par l'utilisateur, puis 1.0.0+6. Pas encore revus en détail :
   personnalisation (cartes de thèmes encore en dégradé, c'est voulu : ce sont des thèmes au choix), visionneuse
   d'instants, création d'instant, écrans d'appairage (besoin d'un compte neuf), verrou, phrase de 24 mots.
