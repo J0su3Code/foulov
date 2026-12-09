@@ -26,6 +26,33 @@
   rond blanc pour les icônes d'écran d'accueil, carré plein seulement pour l'iPhone (iOS arrondit). Passe de détails :
   sommaire replié sur mobile (`Doc.astro`, il occupait tout le premier écran), titres d'onglet sans « FouLove » en double
   et accueil « FouLove, la messagerie privée des couples », « Supprimer mon compte » séparé dans le menu mobile.
+- (9 déc.) **Refonte de l'app** (branche `refonte-app`, pas encore dans un AAB). Retour de l'utilisateur : l'app
+  « flotte », fait « vite faite », manque de « natif ». Causes trouvées : tout rose (fond crème, puces, bulles en
+  dégradé), animations décoratives permanentes (cœurs qui montent, cœur qui bat), cartes à bordure partout, avatars
+  génériques, onglet Messages qui cachait la barre, tailles de texte éparpillées en Roboto, sous-titres de 2–3 lignes,
+  double « retour » pour quitter, notification qui n'ouvrait pas la conversation. Direction « Clarté » du site :
+  - Thème (`theme/foulov_theme.dart`) : blanc / `#0B0B0C`, gris `#F4F4F6`, un seul rouge `#E0123A` ; polices Inter et
+    InterDisplay embarquées (`assets/fonts/`, réduites au latin, licence OFL) ; une échelle de texte ; thèmes de tous
+    les composants (barres plates, listes bord à bord, puces Google Photos, boutons pilule, feuilles 22 px).
+  - Navigation façon WhatsApp (`home_shell.dart`) : 3 onglets Nous / Souvenirs / Lettres avec pastilles ; la
+    conversation glisse par-dessus depuis la droite ; retour = conversation → Nous → sortie (plus de « appuie encore ») ;
+    une notification touchée ouvre la conversation (`push_service.dart`).
+  - Nous (`nous_screen.dart`) : logo, instants en rangée façon statuts, ligne de conversation (aperçu, coches, heure,
+    pastille), liste « Vous deux ». Conversation (`chat_screen.dart`) : en-tête WhatsApp (avatar, prénom, état, menu ⋮),
+    photos sans cadre, bulles rouges unies. Réglages (`space_screen.dart`) en liste plate par sections. Lettres,
+    Souvenirs (grille bord à bord), profil, histoire (chiffres à zéro masqués), confidentialité, QR refaits.
+  - Nouveaux défauts partagés, **ajoutés en fin de liste** pour la compatibilité (les anciennes versions gardent les
+    index) : thème FouLove = 8 (montré en premier via `ChatTheme.order`), bulle FouLove = 16, fond « Clarté » = 12
+    (`bubble_look.dart`, `space_service.dart`). Une ancienne version affiche un autre thème le temps de la mise à jour.
+  - Icône : cœur-ruban sur blanc (+ silhouette pour les icônes à thème et la notification, couleur `#E0123A`) ;
+    splash blanc/noir avec le cœur (`flutter_launcher_icons.yaml`, `flutter_native_splash.yaml`).
+  - Accueil : la vidéo d'intro (rose, bulle irisée) est remplacée par un écran fixe façon site (`intro_screen.dart`) :
+    logo, phrase, deux bulles d'exemple, boutons. `assets/intro/` supprimé (−3 Mo) ; `animation/export_app_assets.sh`
+    ne sert plus pour l'app. Connexion : vrai logo Google, liens dans la phrase, champs du thème (`login_screen.dart`).
+  - Visionneuse photo/vidéo : barre du haut « Toi / prénom · date », un toucher la cache (`media_viewer.dart`).
+  - `test/widget_test.dart` réparé (vraie taille d'écran ; vérifie que le fond de l'app = celui du splash) :
+    13 tests sur 13 passent.
+  - Émulateur `FouLove_Essai` créé (vierge, aucun compte) pour voir l'accueil et la connexion d'un nouvel utilisateur.
 
 ## Retours testeurs
 ### Corrigés
@@ -64,7 +91,9 @@
 - Thème sans aperçu → `personalize_screen.dart` réorganisé comme WhatsApp (pages Bulle / Fond d'écran avec aperçu).
 - Stickers trop grands → 1/3 de la largeur (160 px max), heure dessous en pastille (`_StickerBubble`).
 ### En cours
-- (aucun)
+- Refonte de l'app sur `refonte-app` : à valider par l'utilisateur, puis 1.0.0+6. Pas encore revus en détail :
+  personnalisation (cartes de thèmes encore en dégradé, c'est voulu : ce sont des thèmes au choix), visionneuse
+  d'instants, création d'instant, écrans d'appairage (besoin d'un compte neuf), verrou, phrase de 24 mots.
 
 ### À faire / à vérifier
 - Vérifier sur un vrai téléphone la réception d'un sticker et d'une modification (testé seulement côté envoi).

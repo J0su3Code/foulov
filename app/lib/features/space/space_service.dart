@@ -169,17 +169,17 @@ class SpaceService extends ChangeNotifier {
   String? get story => settings['s.story'];
   String? get myBirthday => settings['me.birthday'];
   String? get partnerBirthday => settings['p.birthday'];
-  int get bubbleShape => int.tryParse(settings['s.bubble_shape'] ?? '') ?? 2;
+  int get bubbleShape => int.tryParse(settings['s.bubble_shape'] ?? '') ?? 1;
   int? get myColor => int.tryParse(settings['me.bubble_color'] ?? '');
   int? get partnerColor => int.tryParse(settings['p.bubble_color'] ?? '');
 
   /// Fond de la conversation : un dégradé (index) ou « photo ».
-  String get wallpaper => settings['s.wallpaper'] ?? '0';
+  String get wallpaper => settings['s.wallpaper'] ?? '12'; // Wallpapers.clarte : le fond uni de l'app
 
   int _int(String k, int def) => int.tryParse(settings[k] ?? '') ?? def;
 
   /// Motif par-dessus le fond (0 aucun) et son intensité (0–100).
-  int get pattern => _int('s.pattern', 1);
+  int get pattern => _int('s.pattern', 0);
   int get patternOpacity => _int('s.pattern_opacity', 9);
 
   /// Votre photo en fond : flou (0–40) et assombrissement (0–100).
@@ -187,13 +187,13 @@ class SpaceService extends ChangeNotifier {
   int get photoDim => _int('s.photo_dim', 25);
 
   /// Bulles : 0 dégradé, 1 uni, 2 verre dépoli, 3 contour.
-  int get bubbleStyle => _int('s.bubble_style', 0);
+  int get bubbleStyle => _int('s.bubble_style', 1);
 
   /// Taille du texte des messages (propre à ce téléphone) : 0 petit, 1 normal, 2 grand.
   int get textSize => _int('me.text_size', 1).clamp(0, 2);
 
   /// Thème choisi (pour le mettre en évidence) ; -1 si réglé à la main.
-  int get theme => _int('s.theme', -1);
+  int get theme => _int('s.theme', settings['s.wallpaper'] == null ? 8 : -1); // 8 : ChatTheme.fouLove, par défaut
 
   /// Applique un thème complet d'un coup (fond, motif, bulles) ; la couleur des bulles est la tienne.
   Future<void> applyTheme(int i, ChatTheme t) async {

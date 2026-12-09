@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -26,6 +27,8 @@ class _LoginScreenState extends State<LoginScreen> {
   final _email = TextEditingController();
   final _code = TextEditingController();
   final _password = TextEditingController();
+  late final _termsTap = TapGestureRecognizer()..onTap = () => openLink(context, Links.terms);
+  late final _privacyTap = TapGestureRecognizer()..onTap = () => openLink(context, Links.privacyPolicy);
 
   @override
   void initState() {
@@ -55,6 +58,8 @@ class _LoginScreenState extends State<LoginScreen> {
     _email.dispose();
     _code.dispose();
     _password.dispose();
+    _termsTap.dispose();
+    _privacyTap.dispose();
     super.dispose();
   }
 
@@ -95,6 +100,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final t = Theme.of(context);
     final c = t.colorScheme;
+    final link = TextStyle(color: c.onSurface, fontWeight: FontWeight.w600);
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.transparent,
@@ -119,14 +125,17 @@ class _LoginScreenState extends State<LoginScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Icon(Icons.favorite_rounded, size: 44, color: c.primary),
-              const SizedBox(height: 16),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Image.asset('assets/brand/heart.png', height: 40, filterQuality: FilterQuality.medium),
+              ),
+              const SizedBox(height: 20),
               Text(switch (_step) {
                 _Step.choose => 'Entrons dans\nvotre bulle.',
                 _Step.email => 'Ton adresse\ne-mail',
                 _Step.code => 'Vérifie\ntes e-mails',
                 _Step.password => 'Compte de\ndémonstration',
-              }, style: t.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700, height: 1.1)),
+              }, style: t.textTheme.headlineLarge?.copyWith(height: 1.1)),
               const SizedBox(height: 10),
               Text(switch (_step) {
                 _Step.choose => 'Aucun mot de passe à retenir. Ensuite, tu restes connecté sur ce téléphone.',
@@ -146,7 +155,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   keyboardType: TextInputType.emailAddress,
                   autofillHints: const [AutofillHints.email],
                   textInputAction: TextInputAction.send,
-                  decoration: const InputDecoration(labelText: 'Adresse e-mail', border: OutlineInputBorder()),
+                  decoration: const InputDecoration(labelText: 'Adresse e-mail'),
                   onChanged: (_) => setState(() {}),
                   onSubmitted: (_) => _emailOk ? _sendCode() : null,
                 ),
@@ -155,7 +164,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   controller: _email,
                   keyboardType: TextInputType.emailAddress,
                   autofillHints: const [AutofillHints.email],
-                  decoration: const InputDecoration(labelText: 'Adresse e-mail', border: OutlineInputBorder()),
+                  decoration: const InputDecoration(labelText: 'Adresse e-mail'),
                   onChanged: (_) => setState(() {}),
                 ),
                 const SizedBox(height: 12),
@@ -163,7 +172,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   controller: _password,
                   obscureText: true,
                   autofillHints: const [AutofillHints.password],
-                  decoration: const InputDecoration(labelText: 'Mot de passe', border: OutlineInputBorder()),
+                  decoration: const InputDecoration(labelText: 'Mot de passe'),
                   onChanged: (_) => setState(() {}),
                 ),
               ],
@@ -178,7 +187,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     letterSpacing: 8,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
-                  decoration: const InputDecoration(labelText: 'Code', border: OutlineInputBorder()),
+                  decoration: const InputDecoration(labelText: 'Code'),
                   onChanged: (v) {
                     setState(() {});
                     if (v.length == 8) _verifyCode();
@@ -192,8 +201,13 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               if (!_busy && _step == _Step.choose) ...[
                 OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52), shape: const StadiumBorder()),
-                  icon: const Icon(Icons.account_circle_outlined),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(50),
+                    shape: const StadiumBorder(),
+                    foregroundColor: c.onSurface,
+                    side: BorderSide(color: c.outline),
+                  ),
+                  icon: Image.asset('assets/brand/google_g.png', width: 18, height: 18),
                   label: const Text('Continuer avec Google'),
                   onPressed: () => _run(() async => widget.auth.signInWithGoogle()),
                 ),
@@ -203,26 +217,21 @@ class _LoginScreenState extends State<LoginScreen> {
                   label: const Text('Recevoir un code par e-mail'),
                   onPressed: () => setState(() => _step = _Step.email),
                 ),
-                const SizedBox(height: 12),
-                Text(
-                  'En continuant, tu confirmes avoir 16 ans ou plus et tu acceptes nos conditions d\'utilisation '
-                  'et notre politique de confidentialité.',
+                const SizedBox(height: 16),
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      const TextSpan(text: 'En continuant, tu confirmes avoir 16 ans ou plus et tu acceptes nos '),
+                      TextSpan(text: 'conditions d\'utilisation', recognizer: _termsTap, style: link),
+                      const TextSpan(text: ' et notre '),
+                      TextSpan(text: 'politique de confidentialité', recognizer: _privacyTap, style: link),
+                      const TextSpan(text: '.'),
+                    ],
+                  ),
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12.5, color: c.onSurfaceVariant, height: 1.35),
+                  style: TextStyle(fontSize: 13, color: c.onSurfaceVariant, height: 1.45),
                 ),
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  children: [
-                    TextButton(
-                      onPressed: () => openLink(context, Links.terms),
-                      child: const Text('Conditions', style: TextStyle(fontSize: 12.5)),
-                    ),
-                    TextButton(
-                      onPressed: () => openLink(context, Links.privacyPolicy),
-                      child: const Text('Confidentialité', style: TextStyle(fontSize: 12.5)),
-                    ),
-                  ],
-                ),
+                const SizedBox(height: 4),
               ],
               if (!_busy && _step == _Step.email) ...[
                 FilledButton(onPressed: _emailOk ? _sendCode : null, child: const Text('Recevoir le code')),
@@ -231,7 +240,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     _error = null;
                     _step = _Step.password;
                   }),
-                  child: Text('Compte de démonstration', style: TextStyle(fontSize: 12.5, color: c.onSurfaceVariant)),
+                  child: Text('Compte de démonstration', style: TextStyle(fontSize: 13, color: c.onSurfaceVariant)),
                 ),
               ],
               if (!_busy && _step == _Step.password)
@@ -261,8 +270,8 @@ class _LoginScreenState extends State<LoginScreen> {
               TextButton(
                 onPressed: () => PrivacyScreen.open(context),
                 child: Text(
-                  'Confidentialité : ce que le serveur voit',
-                  style: TextStyle(fontSize: 12.5, color: c.onSurfaceVariant),
+                  'Ce que notre serveur voit, et ne voit jamais',
+                  style: TextStyle(fontSize: 13, color: c.onSurfaceVariant),
                 ),
               ),
             ],

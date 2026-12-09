@@ -1,5 +1,5 @@
-# Icône FouLove : un cœur dans une bulle irisée (rendu : animation/icon_love.py).
-# Régénérer : dart run flutter_launcher_icons
+# Icône FouLove : le cœur-ruban du logo sur fond blanc (comme les icônes du site).
+# Sources : design/logo/foulove-coeur.png ; images dans assets/icon/. Régénérer : dart run flutter_launcher_icons
 flutter_launcher_icons:
   android: ic_launcher
   ios: true
@@ -8,6 +8,7 @@ flutter_launcher_icons:
   min_sdk_android: 24
   adaptive_icon_background: assets/icon/background.png
   adaptive_icon_foreground: assets/icon/foreground.png
+  # Android 13+ : icônes à thème (silhouette du cœur, teintée par le système).
   adaptive_icon_monochrome: assets/icon/monochrome.png
-  # Le premier plan est déjà cadré dans la zone sûre (bulle = 62 % du carré) : pas de marge en plus.
+  # Le premier plan est déjà cadré dans la zone sûre (cœur = 54 % du carré) : pas de marge en plus.
   adaptive_icon_foreground_inset: 0

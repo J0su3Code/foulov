@@ -1,18 +1,16 @@
-# Splash natif : couleur unie identique à la première image de l'intro (fondu depuis cette couleur).
-# Garder ces couleurs synchronisées avec lib/theme/foulov_theme.dart et animation/export_app_assets.sh.
+# Écran de démarrage : le cœur du logo au centre, sur le fond de l'app (blanc le jour, presque noir la nuit),
+# comme WhatsApp. Garder ces couleurs synchronisées avec lib/theme/foulov_theme.dart.
 # Régénérer après modification : dart run flutter_native_splash:create
 flutter_native_splash:
-  color: "#F5EEE8"
-  color_dark: "#0D000E"
-  image: assets/splash/transparent.png
-  image_dark: assets/splash/transparent.png
+  color: "#FFFFFF"
+  color_dark: "#0B0B0C"
+  image: assets/splash/heart_legacy.png
+  image_dark: assets/splash/heart_legacy.png
   android_12:
-    color: "#F5EEE8"
-    color_dark: "#0D000E"
-    image: assets/splash/transparent.png
-    image_dark: assets/splash/transparent.png
-    icon_background_color: "#F5EEE8"
-    icon_background_color_dark: "#0D000E"
+    color: "#FFFFFF"
+    color_dark: "#0B0B0C"
+    image: assets/splash/heart.png
+    image_dark: assets/splash/heart.png
   android: true
   ios: true
   fullscreen: false

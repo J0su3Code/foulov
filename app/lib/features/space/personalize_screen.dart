@@ -50,7 +50,7 @@ class _PersonalizeScreenState extends State<PersonalizeScreen> {
                   crossAxisSpacing: 10,
                   childAspectRatio: 168 / 104,
                   children: [
-                    for (var i = 0; i < ChatTheme.all.length; i++)
+                    for (final i in ChatTheme.order)
                       _ThemeCard(
                         theme: ChatTheme.all[i],
                         selected: space.theme == i,

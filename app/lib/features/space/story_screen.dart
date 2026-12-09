@@ -34,6 +34,75 @@ final milestones = <Milestone>[
   Milestone('50 ans', '🥇', (s) => _months(s, 600)),
 ];
 
+/// En tête de « Notre histoire » : votre couverture bord à bord, votre photo à deux, vos prénoms et vos jours.
+class _CoupleHeader extends StatelessWidget {
+  const _CoupleHeader({required this.chat, required this.since});
+
+  final ChatService chat;
+  final DateTime? since;
+
+  @override
+  Widget build(BuildContext context) {
+    final space = chat.space;
+    final cs = context.cs;
+    final cover = space.cover != null;
+    void edit() => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => EditProfileScreen(chat: chat)));
+    final days = since == null ? null : DateTime.now().difference(since!).inDays + 1;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            height: cover ? 214 : 96,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                if (cover)
+                  SizedBox(
+                    height: 160,
+                    width: double.infinity,
+                    child: PictureView(space: space, picture: space.cover, fallback: const SizedBox()),
+                  ),
+                Positioned(
+                  left: 16,
+                  bottom: 0,
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(color: cs.surface, shape: BoxShape.circle),
+                    child: CoupleAvatar(space: space, size: 84, onTap: edit),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+            child: Text(
+              '${chat.profile.myName ?? 'Toi'} & ${chat.partnerLabel}',
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+            child: Text(
+              days == null
+                  ? 'Votre date n\'est pas encore renseignée'
+                  : 'Ensemble depuis ${frNumber(days)} jours · depuis le ${frDate(since!)}',
+              style: TextStyle(fontSize: 14, color: cs.onSurfaceVariant),
+            ),
+          ),
+          if (space.bio != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+              child: Text('« ${space.bio} »', style: const TextStyle(fontSize: 15, height: 1.4)),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 /// « Notre histoire » : votre rencontre racontée, vos anniversaires, vos étapes, vous en chiffres.
 class StoryScreen extends StatelessWidget {
   const StoryScreen({super.key, required this.chat});
@@ -49,90 +118,111 @@ class StoryScreen extends StatelessWidget {
         final cs = context.cs;
         final since = parseIso(chat.profile.togetherSince);
         final stats = space.stats;
+        final figures = [
+          (since == null ? 0 : DateTime.now().difference(since).inDays + 1, 'jours ensemble'),
+          (stats?.messages ?? 0, 'mots doux'),
+          ((stats?.photos ?? 0) + (stats?.videos ?? 0), 'photos et vidéos'),
+          (stats?.voices ?? 0, 'vocaux'),
+          (stats?.letters ?? 0, 'lettres'),
+          (stats?.bestFlame ?? 0, 'jours de flamme, record'),
+        ].where((f) => f.$1 > 0).toList();
         return Scaffold(
           appBar: AppBar(title: const Text('Notre histoire')),
           body: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+            padding: const EdgeInsets.only(bottom: 32),
             children: [
-              LoveCard(
-                onTap: () => _editStory(context),
+              _CoupleHeader(chat: chat, since: since),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    LoveCard(
+                      onTap: () => _editStory(context),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  'Le jour où tout a commencé',
+                                  style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant),
+                                ),
+                              ),
+                              Icon(Icons.edit_outlined, size: 18, color: cs.onSurfaceVariant),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            space.storyTitle ?? (since == null ? 'Racontez votre rencontre' : frDate(since)),
+                            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            space.story ??
+                                'Où, comment, le premier regard, le premier mot… Écrivez-la à deux : elle reste entre vous.',
+                            style: TextStyle(
+                              height: 1.5,
+                              color: space.story == null ? cs.onSurfaceVariant : cs.onSurface,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SectionLabel('Vos anniversaires'),
                     Row(
                       children: [
                         Expanded(
-                          child: Text(
-                            'Le jour où tout a commencé',
-                            style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant),
+                          child: _Birthday(
+                            name: chat.profile.myName ?? 'Toi',
+                            raw: space.myBirthday,
+                            empty: 'Ajouter le tien',
+                            onTap: () => Navigator.of(
+                              context,
+                            ).push(MaterialPageRoute<void>(builder: (_) => EditProfileScreen(chat: chat))),
                           ),
                         ),
-                        Icon(Icons.edit_outlined, size: 18, color: cs.onSurfaceVariant),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _Birthday(
+                            name: chat.partnerLabel,
+                            raw: space.partnerBirthday,
+                            empty: 'Pas encore partagé',
+                          ),
+                        ),
                       ],
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      space.storyTitle ?? (since == null ? 'Racontez votre rencontre' : frDate(since)),
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      space.story ??
-                          'Où, comment, le premier regard, le premier mot… Écrivez-la à deux : elle reste entre vous.',
-                      style: TextStyle(height: 1.5, color: space.story == null ? cs.onSurfaceVariant : cs.onSurface),
-                    ),
-                  ],
-                ),
-              ),
-              const SectionLabel('Vos anniversaires'),
-              Row(
-                children: [
-                  Expanded(
-                    child: _Birthday(
-                      name: chat.profile.myName ?? 'Toi',
-                      raw: space.myBirthday,
-                      empty: 'Ajouter le tien',
+                    if (since != null) ...[const SectionLabel('Vos étapes'), _Milestones(since: since)],
+                    // Seulement ce qui existe déjà : pas de rangée de zéros.
+                    if (figures.isNotEmpty) ...[
+                      const SectionLabel('Vous en chiffres'),
+                      GridView.count(
+                        crossAxisCount: 3,
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        mainAxisSpacing: 8,
+                        crossAxisSpacing: 8,
+                        childAspectRatio: 1.15,
+                        children: [for (final (v, label) in figures) _Stat(value: v, label: label)],
+                      ),
+                    ],
+                    const SizedBox(height: 18),
+                    LoveCard(
                       onTap: () => Navigator.of(
                         context,
-                      ).push(MaterialPageRoute<void>(builder: (_) => EditProfileScreen(chat: chat))),
+                      ).push(MaterialPageRoute<void>(builder: (_) => DatesScreen(service: chat))),
+                      child: Row(
+                        children: [
+                          const GlowIcon(Icons.event_rounded, size: 40),
+                          const SizedBox(width: 12),
+                          const Expanded(
+                            child: Text('Toutes vos dates importantes', style: TextStyle(fontWeight: FontWeight.w600)),
+                          ),
+                          Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant),
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _Birthday(name: chat.partnerLabel, raw: space.partnerBirthday, empty: 'Pas encore partagé'),
-                  ),
-                ],
-              ),
-              if (since != null) ...[const SectionLabel('Vos étapes'), _Milestones(since: since)],
-              const SectionLabel('Vous en chiffres'),
-              GridView.count(
-                crossAxisCount: 3,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 8,
-                crossAxisSpacing: 8,
-                childAspectRatio: 1.15,
-                children: [
-                  _Stat(value: stats?.messages ?? 0, label: 'mots doux'),
-                  _Stat(value: (stats?.photos ?? 0) + (stats?.videos ?? 0), label: 'souvenirs'),
-                  _Stat(value: stats?.voices ?? 0, label: 'vocaux'),
-                  _Stat(value: stats?.letters ?? 0, label: 'lettres'),
-                  _Stat(value: stats?.bestFlame ?? 0, label: 'jours de flamme (record)'),
-                  _Stat(value: since == null ? 0 : DateTime.now().difference(since).inDays, label: 'jours ensemble'),
-                ],
-              ),
-              const SizedBox(height: 18),
-              LoveCard(
-                onTap: () =>
-                    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DatesScreen(service: chat))),
-                child: Row(
-                  children: [
-                    const GlowIcon(Icons.event_rounded, size: 40),
-                    const SizedBox(width: 12),
-                    const Expanded(
-                      child: Text('Toutes vos dates importantes', style: TextStyle(fontWeight: FontWeight.w600)),
-                    ),
-                    Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant),
                   ],
                 ),
               ),
@@ -199,7 +289,7 @@ class _Birthday extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       child: Row(
         children: [
-          Icon(Icons.cake_outlined, color: context.cs.primary),
+          Icon(Icons.cake_outlined, color: context.cs.onSurfaceVariant),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -306,7 +396,12 @@ class _Stat extends StatelessWidget {
         FittedBox(
           child: Text(
             frNumber(value),
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: context.cs.primary),
+            style: const TextStyle(
+              fontFamily: 'InterDisplay',
+              fontSize: 24,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -.4,
+            ),
           ),
         ),
         const SizedBox(height: 2),
@@ -314,7 +409,7 @@ class _Stat extends StatelessWidget {
           label,
           textAlign: TextAlign.center,
           maxLines: 2,
-          style: TextStyle(fontSize: 11, color: context.cs.onSurfaceVariant, height: 1.2),
+          style: TextStyle(fontSize: 12, color: context.cs.onSurfaceVariant, height: 1.2),
         ),
       ],
     ),

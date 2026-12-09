@@ -66,6 +66,19 @@ abstract final class PushService {
     }
   }
 
+  /// L'app a été lancée par un toucher sur une notification (elle était fermée).
+  static Future<bool> openedFromNotification() async {
+    if (!await _init()) return false;
+    try {
+      return await FirebaseMessaging.instance.getInitialMessage() != null;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Toucher une notification alors que l'app était en arrière-plan.
+  static Stream<void> get onOpened => Platform.isAndroid ? FirebaseMessaging.onMessageOpenedApp : const Stream.empty();
+
   /// Efface les notifications affichées (la conversation est à l'écran).
   static Future<void> clear() async {
     if (!Platform.isAndroid) return;

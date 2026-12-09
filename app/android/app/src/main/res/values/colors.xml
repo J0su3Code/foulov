@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Framboise (thème « une bulle à deux ») : teinte de l'icône de notification. -->
-    <color name="notification">#D6336C</color>
+    <color name="notification">#E0123A</color>
 </resources>

@@ -25,64 +25,77 @@ class EditProfileScreen extends StatelessWidget {
         return Scaffold(
           appBar: AppBar(title: const Text('Notre profil')),
           body: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+            padding: const EdgeInsets.only(bottom: 32),
             children: [
-              // Couverture et photo à deux, telles qu'elles apparaissent sur l'accueil.
+              // Couverture bord à bord, photo à deux posée dessus : comme on les voit dans « Notre histoire ».
               SizedBox(
-                height: 200,
+                height: 236,
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
                     GestureDetector(
                       onTap: () => _pickPicture(context, 'cover'),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(22),
-                        child: SizedBox(
-                          height: 150,
-                          width: double.infinity,
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              PictureView(
-                                space: space,
-                                picture: space.cover,
-                                fallback: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(colors: [cs.primary, cs.secondary, context.love.gold]),
+                      child: SizedBox(
+                        height: 170,
+                        width: double.infinity,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            PictureView(
+                              space: space,
+                              picture: space.cover,
+                              fallback: ColoredBox(
+                                color: context.love.surface2,
+                                child: Center(
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.add_photo_alternate_outlined, color: cs.onSurfaceVariant),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        'Ajouter une couverture',
+                                        style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),
+                            ),
+                            if (space.cover != null)
                               Align(
                                 alignment: Alignment.topRight,
                                 child: Padding(
-                                  padding: const EdgeInsets.all(8),
+                                  padding: const EdgeInsets.all(10),
                                   child: _Badge(icon: Icons.photo_camera_outlined, label: 'Couverture'),
                                 ),
                               ),
-                            ],
-                          ),
+                          ],
                         ),
                       ),
                     ),
                     Positioned(
-                      left: 16,
+                      left: 20,
                       bottom: 0,
                       child: Stack(
                         clipBehavior: Clip.none,
                         children: [
-                          CoupleAvatar(space: space, size: 88, onTap: () => _pickPicture(context, 'avatar')),
+                          Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(color: cs.surface, shape: BoxShape.circle),
+                            child: CoupleAvatar(space: space, size: 96, onTap: () => _pickPicture(context, 'avatar')),
+                          ),
                           Positioned(
-                            right: 0,
-                            bottom: 4,
+                            right: 2,
+                            bottom: 6,
                             child: IgnorePointer(
                               child: Container(
-                                padding: const EdgeInsets.all(6),
+                                padding: const EdgeInsets.all(7),
                                 decoration: BoxDecoration(
                                   color: cs.primary,
                                   shape: BoxShape.circle,
-                                  border: Border.all(color: cs.surface, width: 2),
+                                  border: Border.all(color: cs.surface, width: 2.5),
                                 ),
-                                child: Icon(Icons.photo_camera_rounded, size: 16, color: cs.onPrimary),
+                                child: const Icon(Icons.photo_camera_rounded, size: 16, color: Colors.white),
                               ),
                             ),
                           ),
@@ -93,13 +106,13 @@ class EditProfileScreen extends StatelessWidget {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
                 child: Text(
-                  'Une seule photo à deux et une couverture, partagées entre vos téléphones, chiffrées.',
-                  style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant),
+                  'Une photo à deux et une couverture, partagées entre vos téléphones, chiffrées.',
+                  style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
                 ),
               ),
-              const SectionLabel('Vous deux'),
+              const _Group('Vous deux'),
               _Field(
                 icon: Icons.person_outline_rounded,
                 title: 'Ton prénom',
@@ -133,7 +146,7 @@ class EditProfileScreen extends StatelessWidget {
                 ),
               ),
               _Field(
-                icon: Icons.format_quote_rounded,
+                icon: Icons.short_text_rounded,
                 title: 'Votre bio',
                 value: space.bio,
                 placeholder: 'Une phrase qui vous ressemble',
@@ -148,13 +161,13 @@ class EditProfileScreen extends StatelessWidget {
                 ),
               ),
               _Field(
-                icon: Icons.favorite_rounded,
+                icon: Icons.event_outlined,
                 title: 'Ensemble depuis',
                 value: p.togetherSince == null ? null : frDate(DateTime.parse(p.togetherSince!)),
                 placeholder: 'Le jour où tout a commencé',
                 onTap: () => _pickTogether(context),
               ),
-              const SectionLabel('Toi'),
+              const _Group('Toi'),
               _Field(
                 icon: Icons.cake_outlined,
                 title: 'Ton anniversaire',
@@ -165,11 +178,14 @@ class EditProfileScreen extends StatelessWidget {
                 onTap: () => _pickBirthday(context),
               ),
               if (space.myBirthday != null)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton(
-                    onPressed: () => _guard(context, () => space.set('birthday', '', personal: true)),
-                    child: const Text('Retirer mon anniversaire'),
+                Padding(
+                  padding: const EdgeInsets.only(left: 64),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton(
+                      onPressed: () => _guard(context, () => space.set('birthday', '', personal: true)),
+                      child: const Text('Retirer mon anniversaire'),
+                    ),
                   ),
                 ),
             ],
@@ -369,37 +385,60 @@ class _Field extends StatelessWidget {
   final String? value, hint;
   final VoidCallback onTap;
 
+  // Comme le profil de WhatsApp : l'icône, l'intitulé en petit, la valeur dessous ; toute la ligne se touche.
+  @override
+  Widget build(BuildContext context) {
+    final cs = context.cs;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+        child: Row(
+          children: [
+            Icon(icon, color: cs.onSurfaceVariant),
+            const SizedBox(width: 20),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
+                  const SizedBox(height: 2),
+                  Text(
+                    value ?? placeholder,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: value == null ? FontWeight.w400 : FontWeight.w500,
+                      color: value == null ? cs.onSurfaceVariant : cs.onSurface,
+                    ),
+                  ),
+                  if (hint != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(hint!, style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant)),
+                    ),
+                ],
+              ),
+            ),
+            Icon(Icons.edit_outlined, size: 20, color: cs.onSurfaceVariant.withValues(alpha: .7)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Titre de groupe, aligné sur le texte des lignes.
+class _Group extends StatelessWidget {
+  const _Group(this.text);
+
+  final String text;
+
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: LoveCard(
-      onTap: onTap,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      child: Row(
-        children: [
-          Icon(icon, color: context.cs.primary),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: TextStyle(fontSize: 12.5, color: context.cs.onSurfaceVariant)),
-                const SizedBox(height: 2),
-                Text(
-                  value ?? placeholder,
-                  style: TextStyle(
-                    fontSize: 15.5,
-                    fontWeight: value == null ? FontWeight.w400 : FontWeight.w600,
-                    color: value == null ? context.cs.onSurfaceVariant : context.cs.onSurface,
-                  ),
-                ),
-                if (hint != null) Text(hint!, style: TextStyle(fontSize: 12, color: context.cs.onSurfaceVariant)),
-              ],
-            ),
-          ),
-          Icon(Icons.chevron_right_rounded, color: context.cs.onSurfaceVariant),
-        ],
-      ),
+    padding: const EdgeInsets.fromLTRB(20, 24, 20, 4),
+    child: Text(
+      text,
+      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: context.cs.onSurfaceVariant),
     ),
   );
 }

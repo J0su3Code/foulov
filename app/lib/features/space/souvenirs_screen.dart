@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import '../../src/rust/api/chat.dart';
 import '../../src/rust/api/space.dart';
 import '../../theme/foulov_theme.dart';
-import '../../ui/love.dart';
 import '../chat/chat_service.dart';
 import '../chat/media_viewer.dart';
 import '../chat/voice.dart';
@@ -31,20 +30,27 @@ class _SouvenirsScreenState extends State<SouvenirsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context);
     return Scaffold(
+      appBar: AppBar(
+        title: const Text('Souvenirs'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.add_photo_alternate_outlined),
+            tooltip: 'Nouvel album',
+            onPressed: () => createAlbum(context, widget.chat),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
       body: SafeArea(
+        top: false,
         bottom: false,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-              child: Text('Souvenirs', style: t.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
-            ),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+              padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
               child: Row(
                 children: [
                   for (final (f, label) in const [
@@ -209,17 +215,18 @@ class _MediaGridState extends State<MediaGrid> {
           for (final e in groups.entries) ...[
             if (e.key.isNotEmpty)
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 10),
                 sliver: SliverToBoxAdapter(
-                  child: Text(e.key, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                  child: Text(e.key, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
                 ),
               ),
+            // Grille serrée, bord à bord, comme la galerie du téléphone.
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(12, e.key.isEmpty ? 12 : 0, 12, 0),
+              padding: EdgeInsets.only(top: e.key.isEmpty ? 8 : 0),
               sliver: SliverGrid.count(
                 crossAxisCount: 3,
-                mainAxisSpacing: 3,
-                crossAxisSpacing: 3,
+                mainAxisSpacing: 2,
+                crossAxisSpacing: 2,
                 children: [
                   for (final m in e.value)
                     _Tile(
@@ -257,8 +264,7 @@ class _Tile extends StatelessWidget {
   Widget build(BuildContext context) {
     final md = m.media!;
     final ready = md.state == 1 || (m.fromMe && md.state == 0);
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(8),
+    return ClipRect(
       child: Material(
         color: context.love.surface2,
         child: InkWell(
@@ -333,13 +339,15 @@ class _Empty extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const EntwinedHeart(size: 120),
-          const SizedBox(height: 14),
-          Text(
-            album ? 'Un album tout neuf' : 'Vos souvenirs commencent ici',
-            style: t.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+          Container(
+            width: 72,
+            height: 72,
+            decoration: BoxDecoration(color: context.love.surface2, shape: BoxShape.circle),
+            child: Icon(Icons.photo_library_outlined, size: 32, color: t.colorScheme.onSurface),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 20),
+          Text(album ? 'Un album tout neuf' : 'Vos souvenirs commencent ici', style: t.textTheme.titleLarge),
+          const SizedBox(height: 8),
           Text(
             album
                 ? 'Ajoutez-y vos plus belles photos et vidéos.'
@@ -364,27 +372,29 @@ class _AlbumsStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: chat.space,
-    builder: (context, _) => SizedBox(
-      height: 150,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-        children: [
-          for (final a in chat.space.albums)
-            Padding(
-              padding: const EdgeInsets.only(right: 10),
-              child: SizedBox(
-                width: 128,
-                child: _AlbumCard(chat: chat, album: a),
-              ),
+    builder: (context, _) => chat.space.albums.isEmpty
+        ? const SizedBox.shrink()
+        : SizedBox(
+            height: 150,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+              children: [
+                for (final a in chat.space.albums)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 10),
+                    child: SizedBox(
+                      width: 128,
+                      child: _AlbumCard(chat: chat, album: a),
+                    ),
+                  ),
+                SizedBox(
+                  width: chat.space.albums.isEmpty ? 150 : 72,
+                  child: _NewAlbum(chat: chat, big: chat.space.albums.isEmpty),
+                ),
+              ],
             ),
-          SizedBox(
-            width: chat.space.albums.isEmpty ? 150 : 72,
-            child: _NewAlbum(chat: chat, big: chat.space.albums.isEmpty),
           ),
-        ],
-      ),
-    ),
   );
 }
 
@@ -476,11 +486,8 @@ class _NewAlbum extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.only(bottom: big ? 36 : 34),
     child: Material(
-      color: Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: context.cs.secondary, width: 1.6),
-      ),
+      color: context.love.surface2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: InkWell(
         customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         onTap: () => createAlbum(context, chat),
@@ -488,11 +495,11 @@ class _NewAlbum extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.add_rounded, color: context.cs.primary),
+              Icon(Icons.add_rounded, color: context.cs.onSurface),
               if (big)
                 Text(
                   'Nouvel album',
-                  style: TextStyle(color: context.cs.primary, fontWeight: FontWeight.w600),
+                  style: TextStyle(color: context.cs.onSurface, fontWeight: FontWeight.w600),
                 ),
             ],
           ),

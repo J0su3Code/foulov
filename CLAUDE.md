@@ -19,6 +19,8 @@ Messagerie privée chiffrée de bout en bout pour un couple. Android en test fer
 - Cloudflare R2 : `foulovmedia` (fichiers chiffrés), `foulove-stickers` (pack public de stickers, seau privé).
 - `site/` Astro (Vercel), `video/` Remotion, `docs/` (SECURITY.md fait foi pour la crypto).
 - Site : direction « Clarté » (blanc, noir, un rouge `#e0123a`, Inter Tight + Inter). Sortie sur Play : `playLive: true` dans `site/src/site.ts`.
+- App : même direction (refonte 9 déc.) : blanc / `#0B0B0C`, un rouge `#E0123A`, Inter + InterDisplay embarquées,
+  listes bord à bord, pas d'animation décorative. Couleurs et textes dans `app/lib/theme/foulov_theme.dart` seulement.
 
 ## Fichiers clés
 - `core/src/chat.rs` : format des messages (protobuf `pb::Body`, ne jamais réutiliser un numéro), réception.
@@ -41,11 +43,13 @@ Messagerie privée chiffrée de bout en bout pour un couple. Android en test fer
 
 ## Pièges connus
 - Monter `version:` dans `app/pubspec.yaml` (+N) avant chaque AAB : Play refuse un numéro déjà envoyé.
-- Émulateurs : `Pixel_7a` = compte démo Inès/Sami (ne rien supprimer ni envoyer), `Pixel_8` = Made ↔ JOSHUA. Ils ont la version **profil** (clé debug) : `adb install -r app-profile.apk` garde les données. Un téléphone avec la version Play exige une désinstallation (perte de l'historique local).
+- Émulateurs : `Pixel_7a` = compte démo Inès/Sami (ne rien supprimer ni envoyer), `Pixel_8` = Made ↔ JOSHUA,
+  `FouLove_Essai` = vierge (accueil, connexion). Ils ont la version **profil** (clé debug) : `adb install -r app-profile.apk` garde les données. Un téléphone avec la version Play exige une désinstallation (perte de l'historique local).
 - Le téléphone de l'utilisateur (TECNO, ADB sans fil) se reconnecte tout seul : `adb disconnect` avant d'installer.
 - Lancer un émulateur détaché (`subprocess.Popen(..., start_new_session=True)`), sinon il meurt avec la tâche.
 - Ne pas lancer `flutter analyze`/`test` pendant un build Gradle (casse `GeneratedPluginRegistrant`).
 - Retour système : `HomeShell` a son `PopScope` ; la conversation passe par `ChatBack` (pas de PopScope dans `ChatScreen`).
 - Secrets : `Secret Keys/` (hors git). Ne jamais afficher de valeur ; copie temporaire dans `~/.foulov-r2.env`, à effacer.
-- `test/widget_test.dart` (couleurs du splash) échoue déjà avant nos changements.
 - Compat : un nouveau contenu doit avoir son propre numéro protobuf pour que les vieilles versions le gardent (`unknown_contents`).
+- Thèmes, couleurs de bulle et fonds (`bubble_look.dart`) sont partagés par index : n'ajouter qu'en fin de liste
+  (l'ordre d'affichage se règle avec `ChatTheme.order`).

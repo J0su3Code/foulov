@@ -9,6 +9,9 @@ import '../account/report_screen.dart';
 import '../lock/app_lock.dart';
 import '../../theme/theme_mode.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../space/edit_profile_screen.dart';
+import '../space/personalize_screen.dart';
+import '../space/widgets.dart';
 import 'chat_service.dart';
 
 /// « Notre espace » : prénoms, surnom, date « ensemble depuis », sécurité.
@@ -29,231 +32,243 @@ class SpaceScreen extends StatelessWidget {
         final cs = t.colorScheme;
         final p = service.profile;
         final lock = AppLock.instance;
+        final mode = ThemeModeSetting.instance.value;
+        final names = '${p.myName ?? 'Toi'} & ${service.partnerLabel}';
+        final together = daysTogether(p.togetherSince);
         return Scaffold(
-          appBar: AppBar(title: const Text('Réglages'), backgroundColor: cs.surface),
+          appBar: AppBar(title: const Text('Réglages')),
           body: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+            padding: EdgeInsets.only(bottom: 24 + MediaQuery.paddingOf(context).bottom),
             children: [
+              // Comme WhatsApp : votre profil en tête, puis les réglages par groupes.
+              ListTile(
+                contentPadding: const EdgeInsets.fromLTRB(20, 6, 16, 6),
+                leading: CoupleAvatar(space: service.space, size: 56),
+                title: Text(names, style: t.textTheme.titleMedium),
+                subtitle: Text(
+                  together == null
+                      ? 'Votre photo, votre phrase, votre histoire'
+                      : '${frNumber(together)} jours ensemble',
+                ),
+                trailing: Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant),
+                onTap: () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute<void>(builder: (_) => EditProfileScreen(chat: service))),
+              ),
               const _Section('Vous deux'),
-              _Card(
-                children: [
-                  _Row(
-                    icon: Icons.person_outline_rounded,
-                    title: 'Ton prénom',
-                    value: p.myName ?? 'À renseigner',
-                    hint: 'Ton amour le verra, chiffré de bout en bout.',
-                    onTap: () => _editText(
-                      context,
-                      title: 'Ton prénom',
-                      initial: p.myName ?? '',
-                      help: 'Envoyé chiffré à ton amour. Le serveur ne le voit pas.',
-                      onSave: service.setMyName,
-                    ),
-                  ),
-                  _Row(
-                    icon: Icons.favorite_border_rounded,
-                    title: 'Comment tu l\'appelles',
-                    value: p.partnerNickname ?? p.partnerName ?? 'Ton amour',
-                    hint: p.partnerName == null
-                        ? 'Surnom visible seulement sur ton téléphone.'
-                        : 'Son prénom : ${p.partnerName}. Le surnom reste sur ton téléphone.',
-                    onTap: () => _editText(
-                      context,
-                      title: 'Son surnom',
-                      initial: p.partnerNickname ?? '',
-                      help: 'Visible seulement sur ton téléphone. Laisse vide pour afficher son prénom.',
-                      allowEmpty: true,
-                      onSave: service.setPartnerNickname,
-                    ),
-                  ),
-                  _Row(
-                    icon: Icons.event_rounded,
-                    title: 'Ensemble depuis',
-                    value: p.togetherSince == null ? 'À renseigner' : _pretty(p.togetherSince!),
-                    hint: 'Partagé avec ton amour, pour compter vos jours ensemble.',
-                    onTap: () => _pickDate(context, p.togetherSince),
-                  ),
-                ],
+              _Row(
+                icon: Icons.person_outline_rounded,
+                title: 'Ton prénom',
+                value: p.myName ?? 'À renseigner',
+                onTap: () => _editText(
+                  context,
+                  title: 'Ton prénom',
+                  initial: p.myName ?? '',
+                  help: 'Envoyé chiffré à ton amour. Le serveur ne le voit pas.',
+                  onSave: service.setMyName,
+                ),
+              ),
+              _Row(
+                icon: Icons.favorite_border_rounded,
+                title: 'Comment tu l\'appelles',
+                value: p.partnerNickname == null || p.partnerName == null
+                    ? (p.partnerNickname ?? p.partnerName ?? 'Ton amour')
+                    : '${p.partnerNickname} (${p.partnerName})',
+                onTap: () => _editText(
+                  context,
+                  title: 'Son surnom',
+                  initial: p.partnerNickname ?? '',
+                  help: 'Visible seulement sur ton téléphone. Laisse vide pour afficher son prénom.',
+                  allowEmpty: true,
+                  onSave: service.setPartnerNickname,
+                ),
+              ),
+              _Row(
+                icon: Icons.event_outlined,
+                title: 'Ensemble depuis',
+                value: p.togetherSince == null ? 'À renseigner' : _pretty(p.togetherSince!),
+                onTap: () => _pickDate(context, p.togetherSince),
               ),
               const _Section('Apparence'),
-              ValueListenableBuilder(
-                valueListenable: ThemeModeSetting.instance,
-                builder: (context, mode, _) => SegmentedButton<ThemeMode>(
-                  showSelectedIcon: false,
-                  segments: const [
-                    ButtonSegment(
-                      value: ThemeMode.system,
-                      icon: Icon(Icons.brightness_auto_outlined),
-                      label: Text('Auto'),
-                    ),
-                    ButtonSegment(value: ThemeMode.light, icon: Icon(Icons.light_mode_outlined), label: Text('Jour')),
-                    ButtonSegment(value: ThemeMode.dark, icon: Icon(Icons.dark_mode_outlined), label: Text('Nuit')),
-                  ],
-                  selected: {mode},
-                  onSelectionChanged: (s) => ThemeModeSetting.instance.set(s.first),
-                ),
+              ListTile(
+                leading: const Icon(Icons.brightness_6_outlined),
+                title: const Text('Thème'),
+                subtitle: Text(switch (mode) {
+                  ThemeMode.light => 'Jour',
+                  ThemeMode.dark => 'Nuit',
+                  _ => 'Automatique, comme le téléphone',
+                }),
+                onTap: () => _pickTheme(context, mode),
+              ),
+              ListTile(
+                leading: const Icon(Icons.wallpaper_outlined),
+                title: const Text('Fond d\'écran et bulles'),
+                subtitle: const Text('Choisis à deux, pour votre conversation'),
+                onTap: () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute<void>(builder: (_) => PersonalizeScreen(space: service.space))),
               ),
               const _Section('Sauvegarde'),
               ListenableBuilder(listenable: BackupService.instance, builder: (context, _) => _BackupCard()),
               const _Section('Confidentialité'),
-              _Card(
-                children: [
-                  ListTile(
-                    leading: const Icon(Icons.shield_moon_outlined),
-                    title: const Text('Ce que le serveur voit'),
-                    subtitle: const Text('Ce qui reste entre vous, ce que nous voyons, et pourquoi.'),
-                    trailing: Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant),
-                    onTap: () => PrivacyScreen.open(context),
-                  ),
-                  SwitchListTile(
-                    secondary: const Icon(Icons.wifi_tethering_rounded),
-                    title: const Text('« En ligne » et « écrit… »'),
-                    subtitle: const Text(
-                      'Montre quand tu es là et quand tu écris (jamais quoi). Désactivé, tu ne vois plus non plus ceux de ton amour.',
-                    ),
-                    value: service.showActivity,
-                    onChanged: service.setShowActivity,
-                  ),
-                ],
+              ListTile(
+                leading: const Icon(Icons.shield_moon_outlined),
+                title: const Text('Ce que le serveur voit'),
+                subtitle: const Text('Ce qui reste entre vous, et pourquoi'),
+                onTap: () => PrivacyScreen.open(context),
+              ),
+              SwitchListTile(
+                secondary: const Icon(Icons.wifi_tethering_rounded),
+                title: const Text('« En ligne » et « écrit… »'),
+                subtitle: const Text('Réciproque : si tu les caches, tu ne vois plus les siens'),
+                value: service.showActivity,
+                onChanged: service.setShowActivity,
               ),
               const _Section('Sécurité'),
-              _Card(
-                children: [
-                  ListTile(
-                    leading: Icon(lock.hasPin ? Icons.pin_rounded : Icons.pin_outlined),
-                    title: const Text('Code FouLove'),
-                    subtitle: Text(
-                      lock.hasPin
-                          ? 'Activé : demandé à l\'ouverture et après une minute en arrière-plan.'
-                          : '6 chiffres propres à l\'app, même si ton téléphone n\'a pas de verrouillage.',
-                    ),
-                    trailing: Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant),
-                    onTap: () => _pin(context),
-                  ),
-                  if (lock.supported)
-                    SwitchListTile(
-                      secondary: const Icon(Icons.fingerprint_rounded),
-                      title: const Text('Empreinte ou visage'),
-                      subtitle: Text(
-                        lock.hasPin
-                            ? 'Pour ouvrir plus vite, à la place du code FouLove.'
-                            : 'Ouvre FouLove avec l\'empreinte, le visage ou le code du téléphone.',
-                      ),
-                      value: lock.biometrics,
-                      onChanged: lock.setBiometrics,
-                    ),
-                  ListTile(
-                    leading: const Icon(Icons.restore_rounded),
-                    title: const Text('Récupérer notre historique'),
-                    subtitle: const Text(
-                      'Nouveau téléphone sans phrase de récupération : ton amour accepte sur son téléphone, '
-                      'et vos échanges arrivent ici, chiffrés.',
-                    ),
-                    onTap: () async {
-                      try {
-                        await service.space.requestHistory();
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Demande envoyée. Il suffit que ton amour accepte ♡')),
-                          );
-                        }
-                      } catch (_) {
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(
-                            context,
-                          ).showSnackBar(const SnackBar(content: Text('La demande n\'a pas pu partir. Réessaie.')));
-                        }
-                      }
-                    },
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.sync_rounded),
-                    title: const Text('Renvoyer notre espace'),
-                    subtitle: const Text(
-                      'Si ton amour a changé de téléphone sans sauvegarde : prénoms, photos, dates, albums et tes lettres lui reviennent, chiffrés.',
-                    ),
-                    onTap: () async {
-                      final n = await service.resyncNow();
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(
-                          context,
-                        ).showSnackBar(SnackBar(content: Text(n == 0 ? 'Rien à renvoyer.' : 'Envoyé ($n éléments) ♡')));
-                      }
-                    },
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.verified_user_outlined),
-                    title: const Text('Vérifier nos clés'),
-                    subtitle: const Text('Échangez vos liens pour être sûrs que personne ne s\'est glissé entre vous.'),
-                    onTap: () {
-                      Navigator.of(context).pop();
-                      onShowSymbols();
-                    },
-                  ),
-                ],
+              ListTile(
+                leading: Icon(lock.hasPin ? Icons.pin_rounded : Icons.pin_outlined),
+                title: const Text('Code FouLove'),
+                subtitle: Text(lock.hasPin ? 'Activé, demandé à l\'ouverture' : '6 chiffres, même sans verrouillage'),
+                onTap: () => _pin(context),
+              ),
+              if (lock.supported)
+                SwitchListTile(
+                  secondary: const Icon(Icons.fingerprint_rounded),
+                  title: const Text('Empreinte ou visage'),
+                  subtitle: Text(lock.hasPin ? 'Pour ouvrir plus vite qu\'avec le code' : 'Ou le code du téléphone'),
+                  value: lock.biometrics,
+                  onChanged: lock.setBiometrics,
+                ),
+              ListTile(
+                leading: const Icon(Icons.verified_user_outlined),
+                title: const Text('Vérifier nos clés'),
+                subtitle: const Text('Personne ne s\'est glissé entre vous'),
+                onTap: () {
+                  Navigator.of(context).pop();
+                  onShowSymbols();
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.restore_rounded),
+                title: const Text('Récupérer notre historique'),
+                subtitle: const Text('Nouveau téléphone : ton amour te le renvoie'),
+                onTap: () async {
+                  try {
+                    await service.space.requestHistory();
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Demande envoyée. Il suffit que ton amour accepte.')),
+                      );
+                    }
+                  } catch (_) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(
+                        context,
+                      ).showSnackBar(const SnackBar(content: Text('La demande n\'a pas pu partir. Réessaie.')));
+                    }
+                  }
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.sync_rounded),
+                title: const Text('Renvoyer notre espace'),
+                subtitle: const Text('Si ton amour a changé de téléphone sans sauvegarde'),
+                onTap: () async {
+                  final n = await service.resyncNow();
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(
+                      context,
+                    ).showSnackBar(SnackBar(content: Text(n == 0 ? 'Rien à renvoyer.' : 'Envoyé ($n éléments).')));
+                  }
+                },
               ),
               const _Section('Aide'),
-              _Card(
-                children: [
-                  ListTile(
-                    leading: const Icon(Icons.menu_book_outlined),
-                    title: const Text('Guide de FouLove'),
-                    subtitle: const Text('Tout savoir, pas à pas, sur notre site.'),
-                    trailing: Icon(Icons.open_in_new_rounded, size: 20, color: cs.onSurfaceVariant),
-                    onTap: () => openLink(context, Links.guide),
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.flag_outlined),
-                    title: const Text('Signaler un problème'),
-                    subtitle: const Text('Un abus, la sécurité d\'un enfant, un bug.'),
-                    trailing: Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant),
-                    onTap: () => ReportScreen.open(context),
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.gavel_rounded),
-                    title: const Text('Conditions d\'utilisation'),
-                    trailing: Icon(Icons.open_in_new_rounded, size: 20, color: cs.onSurfaceVariant),
-                    onTap: () => openLink(context, Links.terms),
-                  ),
-                ],
+              ListTile(
+                leading: const Icon(Icons.menu_book_outlined),
+                title: const Text('Guide de FouLove'),
+                trailing: Icon(Icons.open_in_new_rounded, size: 20, color: cs.onSurfaceVariant),
+                onTap: () => openLink(context, Links.guide),
               ),
-              const _Section('Zone sensible'),
-              _Card(
-                children: [
-                  ListTile(
-                    leading: Icon(Icons.heart_broken_outlined, color: cs.error),
-                    title: Text('Fermer notre bulle', style: TextStyle(color: cs.error)),
-                    subtitle: const Text('Pour vous deux. Tout est effacé, ton compte reste.'),
-                    onTap: () => DangerScreen.open(context, deleteAccount: false, partnerName: service.partnerLabel),
-                  ),
-                  ListTile(
-                    leading: Icon(Icons.delete_forever_rounded, color: cs.error),
-                    title: Text('Supprimer mon compte', style: TextStyle(color: cs.error)),
-                    subtitle: const Text('Définitif : ton compte, votre bulle et tout son contenu.'),
-                    onTap: () => DangerScreen.open(context, deleteAccount: true, partnerName: service.partnerLabel),
-                  ),
-                ],
+              ListTile(
+                leading: const Icon(Icons.flag_outlined),
+                title: const Text('Signaler un problème'),
+                subtitle: const Text('Un abus, la sécurité d\'un enfant, un bug'),
+                onTap: () => ReportScreen.open(context),
               ),
-              const SizedBox(height: 20),
-              TextButton.icon(
-                icon: Icon(Icons.logout_rounded, color: cs.error),
-                label: Text('Se déconnecter', style: TextStyle(color: cs.error)),
-                onPressed: () {
+              ListTile(
+                leading: const Icon(Icons.gavel_rounded),
+                title: const Text('Conditions d\'utilisation'),
+                trailing: Icon(Icons.open_in_new_rounded, size: 20, color: cs.onSurfaceVariant),
+                onTap: () => openLink(context, Links.terms),
+              ),
+              const _Section('Compte'),
+              ListTile(
+                leading: const Icon(Icons.logout_rounded),
+                title: const Text('Se déconnecter'),
+                onTap: () {
                   Navigator.of(context).pop();
                   onSignOut();
                 },
               ),
-              const SizedBox(height: 8),
-              Text(
-                'Vos prénoms, surnoms et dates sont chiffrés sur vos téléphones. Le serveur ne voit que des données illisibles.',
-                textAlign: TextAlign.center,
-                style: t.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+              ListTile(
+                leading: Icon(Icons.heart_broken_outlined, color: cs.error),
+                title: Text('Fermer notre bulle', style: TextStyle(color: cs.error)),
+                subtitle: const Text('Pour vous deux. Ton compte reste'),
+                onTap: () => DangerScreen.open(context, deleteAccount: false, partnerName: service.partnerLabel),
+              ),
+              ListTile(
+                leading: Icon(Icons.delete_outline_rounded, color: cs.error),
+                title: Text('Supprimer mon compte', style: TextStyle(color: cs.error)),
+                subtitle: const Text('Définitif'),
+                onTap: () => DangerScreen.open(context, deleteAccount: true, partnerName: service.partnerLabel),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(32, 28, 32, 0),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.lock_outline_rounded, size: 13, color: cs.onSurfaceVariant),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        'Prénoms, surnoms et dates sont chiffrés de bout en bout',
+                        textAlign: TextAlign.center,
+                        style: t.textTheme.bodySmall?.copyWith(fontSize: 12.5),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
         );
       },
     );
+  }
+
+  Future<void> _pickTheme(BuildContext context, ThemeMode current) async {
+    final m = await showDialog<ThemeMode>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('Thème'),
+        contentPadding: const EdgeInsets.fromLTRB(0, 12, 0, 16),
+        children: [
+          RadioGroup<ThemeMode>(
+            groupValue: current,
+            onChanged: (v) => Navigator.pop(context, v),
+            child: const Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                RadioListTile(value: ThemeMode.system, title: Text('Automatique, comme le téléphone')),
+                RadioListTile(value: ThemeMode.light, title: Text('Jour')),
+                RadioListTile(value: ThemeMode.dark, title: Text('Nuit')),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+    if (m != null) await ThemeModeSetting.instance.set(m);
   }
 
   Future<void> _pin(BuildContext context) async {
@@ -415,63 +430,38 @@ class _Section extends StatelessWidget {
   final String label;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(8, 20, 8, 8),
-    child: Text(
-      label.toUpperCase(),
-      style: TextStyle(
-        fontSize: 12,
-        letterSpacing: .8,
-        fontWeight: FontWeight.w600,
-        color: Theme.of(context).colorScheme.onSurfaceVariant,
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const Padding(padding: EdgeInsets.only(top: 8), child: Divider()),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
       ),
-    ),
+    ],
   );
 }
 
-class _Card extends StatelessWidget {
-  const _Card({required this.children});
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Container(
-      decoration: BoxDecoration(
-        color: cs.surfaceContainer,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: cs.outline),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Material(
-        color: Colors.transparent,
-        child: Column(children: children),
-      ),
-    );
-  }
-}
-
+/// Réglage avec sa valeur dessous, comme dans WhatsApp (« Ton prénom » / « Made »).
 class _Row extends StatelessWidget {
-  const _Row({required this.icon, required this.title, required this.value, required this.hint, required this.onTap});
+  const _Row({required this.icon, required this.title, required this.value, required this.onTap});
 
   final IconData icon;
-  final String title, value, hint;
+  final String title, value;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => ListTile(
     leading: Icon(icon),
     title: Text(title),
-    subtitle: Text(hint),
-    trailing: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 130),
-      child: Text(
-        value,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurface),
-      ),
-    ),
+    subtitle: Text(value, maxLines: 1, overflow: TextOverflow.ellipsis),
     onTap: onTap,
   );
 }
@@ -483,51 +473,40 @@ class _BackupCard extends StatelessWidget {
     final b = BackupService.instance;
     final cs = Theme.of(context).colorScheme;
     if (!b.enabled) {
-      return _Card(
-        children: [
-          ListTile(
-            leading: Icon(Icons.cloud_off_outlined, color: cs.error),
-            title: const Text('Sauvegarde désactivée'),
-            subtitle: const Text(
-              'Si tu perds ce téléphone, vos échanges seraient perdus. Active-la avec une phrase de 24 mots.',
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-            child: FilledButton.icon(
-              icon: const Icon(Icons.shield_outlined),
-              label: const Text('Activer la sauvegarde'),
-              onPressed: () =>
-                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const BackupSetupScreen())),
-            ),
-          ),
-        ],
+      return ListTile(
+        leading: Icon(Icons.cloud_off_outlined, color: cs.error),
+        title: const Text('Sauvegarde désactivée'),
+        subtitle: const Text('Si tu perds ce téléphone, tout serait perdu'),
+        trailing: Text(
+          'Activer',
+          style: TextStyle(color: cs.primary, fontWeight: FontWeight.w600, fontSize: 15),
+        ),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const BackupSetupScreen())),
       );
     }
     final last = b.last;
     final ago = last == null ? 'pas encore' : _ago(DateTime.now().difference(last));
-    return _Card(
+    return Column(
       children: [
         ListTile(
-          leading: Icon(Icons.cloud_done_outlined, color: cs.secondary),
-          title: const Text('Sauvegarde chiffrée activée'),
-          subtitle: Text(
-            b.error ??
-                (b.running ? 'Sauvegarde en cours…' : 'Dernière sauvegarde : $ago. Chaque jour, automatiquement.'),
-          ),
-        ),
-        ListTile(
-          leading: const Icon(Icons.backup_outlined),
-          title: const Text('Sauvegarder maintenant'),
-          enabled: !b.running,
-          onTap: () async {
-            final ok = await b.backupNow(Supabase.instance.client);
-            if (context.mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(ok ? 'Sauvegarde chiffrée terminée.' : 'La sauvegarde n\'a pas abouti.')),
-              );
-            }
-          },
+          leading: const Icon(Icons.cloud_done_outlined),
+          title: const Text('Sauvegarde chiffrée'),
+          subtitle: Text(b.error ?? (b.running ? 'Sauvegarde en cours…' : 'Dernière : $ago · chaque jour')),
+          trailing: b.running
+              ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
+              : TextButton(
+                  onPressed: () async {
+                    final ok = await b.backupNow(Supabase.instance.client);
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(ok ? 'Sauvegarde chiffrée terminée.' : 'La sauvegarde n\'a pas abouti.'),
+                        ),
+                      );
+                    }
+                  },
+                  child: const Text('Sauvegarder'),
+                ),
         ),
         ListTile(
           leading: const Icon(Icons.key_outlined),

@@ -1,20 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:video_player/video_player.dart';
 
 import '../../theme/foulov_theme.dart';
-import '../../theme/theme_mode.dart';
 
-/// Intro cinématique de la première ouverture.
-///
-/// Synchronisation, sans aucun saut visible :
-/// 1. Le splash natif affiche une couleur unie ([FouLovColors.splashDay] ou [FouLovColors.splashNight]).
-/// 2. Ce widget affiche la même couleur tant que la vidéo n'est pas prête.
-/// 3. La vidéo commence par un fondu depuis cette couleur (voir animation/export_app_assets.sh).
-/// 4. À la fin, la dernière image (exportée à l'identique) reste en fond et le panneau d'accueil monte.
-///
-/// Toucher l'écran pendant la vidéo passe directement à la fin. Si le système demande de réduire
-/// les animations, on affiche directement l'état final.
+/// Accueil de la première ouverture, dans le style du site (« Clarté ») : le logo, une phrase, deux bulles
+/// d'exemple, et les deux portes d'entrée. Pas de vidéo : l'écran est prêt dès la fin du splash (fond identique),
+/// et ses éléments montent une fois, doucement. Avec « réduire les animations », tout est là d'emblée.
 class IntroScreen extends StatefulWidget {
   const IntroScreen({super.key, required this.onStart, required this.onJoin});
 
@@ -25,104 +16,134 @@ class IntroScreen extends StatefulWidget {
   State<IntroScreen> createState() => _IntroScreenState();
 }
 
-class _IntroScreenState extends State<IntroScreen> {
-  VideoPlayerController? _video;
-  bool _night = false;
-  bool _ready = false;
-  bool _finished = false;
-
-  String get _name => _night ? 'intro_night' : 'intro_day';
-  Color get _splash => _night ? FouLovColors.splashNight : FouLovColors.splashDay;
+class _IntroScreenState extends State<IntroScreen> with SingleTickerProviderStateMixin {
+  late final AnimationController _in = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100));
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_video != null || _finished) return;
-    final mode = ThemeModeSetting.instance.value;
-    _night =
-        mode == ThemeMode.dark ||
-        (mode == ThemeMode.system && MediaQuery.platformBrightnessOf(context) == Brightness.dark);
-    // Précharge la dernière image pour qu'elle soit décodée avant la fin de la vidéo.
-    precacheImage(AssetImage('assets/intro/${_name}_last.jpg'), context);
     if (MediaQuery.disableAnimationsOf(context)) {
-      _finished = true;
-      return;
+      _in.value = 1;
+    } else if (!_in.isAnimating && _in.value == 0) {
+      _in.forward();
     }
-    _start();
-  }
-
-  Future<void> _start() async {
-    final c = VideoPlayerController.asset(
-      'assets/intro/$_name.mp4',
-      videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
-    );
-    _video = c;
-    try {
-      await c.initialize();
-      await c.setVolume(0);
-      c.addListener(_onTick);
-      if (!mounted) return;
-      setState(() => _ready = true);
-      await c.play();
-    } catch (_) {
-      // Lecteur indisponible : on montre l'état final plutôt qu'un écran vide.
-      if (mounted) setState(() => _finished = true);
-    }
-  }
-
-  void _onTick() {
-    final c = _video;
-    if (c == null || _finished) return;
-    final v = c.value;
-    if (v.isInitialized && v.duration > Duration.zero && v.position >= v.duration - const Duration(milliseconds: 40)) {
-      setState(() => _finished = true);
-    }
-  }
-
-  void _skip() {
-    if (_finished) return;
-    HapticFeedback.selectionClick();
-    _video?.pause();
-    setState(() => _finished = true);
   }
 
   @override
   void dispose() {
-    _video?.removeListener(_onTick);
-    _video?.dispose();
+    _in.dispose();
     super.dispose();
   }
 
+  /// Élément qui apparaît (fondu, petite montée) entre [from] et [from] + 0,45 de l'animation.
+  Widget _rise(double from, Widget child) => AnimatedBuilder(
+    animation: _in,
+    builder: (context, child) {
+      final v = Curves.easeOutCubic.transform(((_in.value - from) / .45).clamp(0, 1));
+      return Opacity(
+        opacity: v,
+        child: Transform.translate(offset: Offset(0, 16 * (1 - v)), child: child),
+      );
+    },
+    child: child,
+  );
+
   @override
   Widget build(BuildContext context) {
-    final theme = _night ? FouLovTheme.nuit : FouLovTheme.jour;
-    final c = _video;
+    final t = Theme.of(context);
+    final cs = t.colorScheme;
+    final night = t.brightness == Brightness.dark;
+    final small = MediaQuery.sizeOf(context).height < 700;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      // Jour : fond crème, icônes sombres. Nuit : fond prune, icônes claires.
-      value: (_night ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(
+      value: (night ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(
         statusBarColor: Colors.transparent,
+        systemNavigationBarColor: Colors.transparent,
       ),
-      child: Theme(
-        data: theme,
-        child: Scaffold(
-          backgroundColor: _splash,
-          body: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: _skip,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                // Dernière image : visible dès que la vidéo se termine (ou si elle est sautée).
-                if (_finished) Image.asset('assets/intro/${_name}_last.jpg', fit: BoxFit.cover, gaplessPlayback: true),
-                if (!_finished && _ready && c != null)
-                  FittedBox(
-                    fit: BoxFit.cover,
-                    clipBehavior: Clip.hardEdge,
-                    child: SizedBox(width: c.value.size.width, height: c.value.size.height, child: VideoPlayer(c)),
+      child: Scaffold(
+        body: SafeArea(
+          // Défilable sur les petits écrans (ou avec un très grand texte) ; sinon tout tient, réparti en hauteur.
+          child: CustomScrollView(
+            slivers: [
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 16, 24, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _rise(
+                        0,
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: Image.asset(
+                            night ? 'assets/brand/wordmark_night.png' : 'assets/brand/wordmark.png',
+                            height: 26,
+                            filterQuality: FilterQuality.medium,
+                            semanticLabel: 'FouLove',
+                          ),
+                        ),
+                      ),
+                      const Spacer(),
+                      _rise(
+                        .08,
+                        Text(
+                          'Vos messages ne regardent que vous deux.',
+                          style: t.textTheme.displaySmall?.copyWith(fontSize: small ? 30 : 36),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      _rise(
+                        .16,
+                        Text(
+                          'La messagerie privée des couples. Messages, photos, vocaux et souvenirs, '
+                          'chiffrés sur vos deux téléphones.',
+                          style: t.textTheme.bodyLarge?.copyWith(color: cs.onSurfaceVariant, height: 1.45),
+                        ),
+                      ),
+                      SizedBox(height: small ? 22 : 34),
+                      _rise(
+                        .26,
+                        const _Bubble('Je suis allée au lac cet après-midi. Il ne manquait que toi.', mine: false),
+                      ),
+                      const SizedBox(height: 6),
+                      _rise(.38, const _Bubble('Tu rames mieux que moi de toute façon.', mine: true)),
+                      const SizedBox(height: 14),
+                      _rise(
+                        .48,
+                        Row(
+                          children: [
+                            Icon(Icons.lock_outline_rounded, size: 14, color: cs.onSurfaceVariant),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                'Chiffré de bout en bout. Personne d\'autre, pas même nous.',
+                                style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Spacer(),
+                      _rise(
+                        .55,
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            FilledButton(onPressed: widget.onStart, child: const Text('Commencer')),
+                            const SizedBox(height: 6),
+                            TextButton(
+                              onPressed: widget.onJoin,
+                              style: TextButton.styleFrom(foregroundColor: cs.onSurface),
+                              child: const Text("J'ai un code d'invitation"),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                _WelcomeSheet(visible: _finished, onStart: widget.onStart, onJoin: widget.onJoin),
-              ],
-            ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -130,57 +151,35 @@ class _IntroScreenState extends State<IntroScreen> {
   }
 }
 
-class _WelcomeSheet extends StatelessWidget {
-  const _WelcomeSheet({required this.visible, required this.onStart, required this.onJoin});
+/// Bulle d'exemple, comme dans la conversation (fond uni de l'app).
+class _Bubble extends StatelessWidget {
+  const _Bubble(this.text, {required this.mine});
 
-  final bool visible;
-  final VoidCallback onStart;
-  final VoidCallback onJoin;
+  final String text;
+  final bool mine;
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context);
-    final bottom = MediaQuery.paddingOf(context).bottom;
+    const r = Radius.circular(18), tail = Radius.circular(5);
     return Align(
-      alignment: Alignment.bottomCenter,
-      child: AnimatedSlide(
-        offset: visible ? Offset.zero : const Offset(0, 1.05),
-        duration: const Duration(milliseconds: 900),
-        curve: Curves.easeOutCubic,
-        child: AnimatedOpacity(
-          opacity: visible ? 1 : 0,
-          duration: const Duration(milliseconds: 400),
-          child: Material(
-            color: t.colorScheme.surface,
-            shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(30))),
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(24, 28, 24, 20 + bottom),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Rien que\nvous deux.',
-                    style: t.textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      height: 1.1,
-                      color: t.colorScheme.onSurface,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    'Votre bulle privée : vos mots, vos photos, vos souvenirs. Chiffrés, pour toujours entre vous.',
-                    style: t.textTheme.bodyLarge?.copyWith(color: t.colorScheme.onSurfaceVariant),
-                  ),
-                  const SizedBox(height: 22),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(onPressed: visible ? onStart : null, child: const Text('Commencer')),
-                  ),
-                  const SizedBox(height: 6),
-                  TextButton(onPressed: visible ? onJoin : null, child: const Text("J'ai un code d'invitation")),
-                ],
-              ),
+      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .72),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: mine ? context.cs.primary : context.love.theirBubble,
+            borderRadius: BorderRadius.only(
+              topLeft: r,
+              topRight: r,
+              bottomLeft: mine ? r : tail,
+              bottomRight: mine ? tail : r,
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 9, 14, 9),
+            child: Text(
+              text,
+              style: TextStyle(fontSize: 15.5, height: 1.32, color: mine ? Colors.white : context.love.onTheirBubble),
             ),
           ),
         ),

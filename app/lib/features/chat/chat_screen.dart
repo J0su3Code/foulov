@@ -9,7 +9,6 @@ import 'package:super_sliver_list/super_sliver_list.dart';
 
 import '../../src/rust/api/chat.dart';
 import '../../theme/foulov_theme.dart';
-import '../../ui/love.dart';
 import 'chat_service.dart';
 import '../space/moments.dart';
 import '../space/personalize_screen.dart';
@@ -892,78 +891,84 @@ class _Header extends StatelessWidget {
     final together = daysTogether(service.profile.togetherSince);
     final subtitle = together == null
         ? null
-        : (together <= 1 ? 'Premier jour ensemble' : '${frNumber(together)} jours ensemble');
+        : (together <= 1 ? 'premier jour ensemble' : '${frNumber(together)} jours ensemble');
+    final muted = TextStyle(fontSize: 13, color: cs.onSurfaceVariant);
+    // Comme WhatsApp : retour, photo, prénom et état sur une ligne ; toucher le prénom ouvre les réglages de la bulle.
     return Material(
       color: cs.surface,
       child: Container(
-        padding: EdgeInsets.fromLTRB(onBack == null ? 12 : 0, 6, 4, 8),
+        height: 62,
+        padding: EdgeInsets.only(left: onBack == null ? 12 : 2, right: 2),
         decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: cs.outline)),
+          border: Border(bottom: BorderSide(color: cs.outline, width: .6)),
         ),
         child: Row(
           children: [
-            if (onBack != null) BackButton(onPressed: onBack),
-            CoupleAvatar(
-              space: space,
-              size: 38,
-              ring: space.theirsUnseen,
-              onTap: space.theirs.isEmpty ? null : () => openMoments(context, space, mine: false),
-            ),
-            const SizedBox(width: 10),
+            if (onBack != null)
+              IconButton(icon: const Icon(Icons.arrow_back_rounded), tooltip: 'Retour', onPressed: onBack),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    service.partnerLabel,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () =>
+                    _push(context, SpaceScreen(service: service, onShowSymbols: onShowSymbols, onSignOut: onSignOut)),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(
+                    children: [
+                      CoupleAvatar(
+                        space: space,
+                        size: 40,
+                        ring: space.theirsUnseen,
+                        onTap: space.theirs.isEmpty ? null : () => openMoments(context, space, mine: false),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              service.partnerLabel,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, letterSpacing: -.2),
+                            ),
+                            // « écrit… » ou « en ligne » d'abord ; sinon vos jours ensemble.
+                            AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 200),
+                              child: !service.connected
+                                  ? Text('connexion…', key: const ValueKey('x'), style: muted)
+                                  : service.partnerTyping
+                                  ? Text(
+                                      'écrit…',
+                                      key: const ValueKey('t'),
+                                      style: TextStyle(fontSize: 13, color: cs.primary, fontWeight: FontWeight.w500),
+                                    )
+                                  : service.partnerOnline
+                                  ? Text('en ligne', key: const ValueKey('o'), style: muted)
+                                  : subtitle == null
+                                  ? const SizedBox.shrink()
+                                  : Text(subtitle, key: const ValueKey('d'), style: muted),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                  // « écrit… » ou « en ligne » d'abord ; sinon vos jours ensemble.
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 200),
-                    child: !service.connected
-                        ? Text(
-                            'hors ligne · tes messages partiront dès le retour du réseau',
-                            key: const ValueKey('x'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant),
-                          )
-                        : service.partnerTyping
-                        ? Text(
-                            'écrit…',
-                            key: const ValueKey('t'),
-                            style: TextStyle(fontSize: 12.5, color: cs.primary, fontWeight: FontWeight.w600),
-                          )
-                        : service.partnerOnline
-                        ? Text(
-                            'en ligne',
-                            key: const ValueKey('o'),
-                            style: TextStyle(fontSize: 12.5, color: context.love.ok),
-                          )
-                        : subtitle == null
-                        ? const SizedBox.shrink()
-                        : Text(
-                            subtitle,
-                            key: const ValueKey('d'),
-                            style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant),
-                          ),
-                  ),
-                ],
+                ),
               ),
             ),
-            IconButton(
-              icon: const Icon(Icons.palette_outlined),
-              tooltip: 'Personnaliser',
-              onPressed: () => _push(context, PersonalizeScreen(space: space)),
-            ),
-            IconButton(
-              icon: const Icon(Icons.tune_rounded),
-              tooltip: 'Réglages',
-              onPressed: () =>
-                  _push(context, SpaceScreen(service: service, onShowSymbols: onShowSymbols, onSignOut: onSignOut)),
+            PopupMenuButton<int>(
+              tooltip: 'Plus d\'options',
+              icon: const Icon(Icons.more_vert_rounded),
+              position: PopupMenuPosition.under,
+              onSelected: (v) => v == 0
+                  ? _push(context, PersonalizeScreen(space: space))
+                  : _push(context, SpaceScreen(service: service, onShowSymbols: onShowSymbols, onSignOut: onSignOut)),
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 0, child: Text('Fond d\'écran et bulles')),
+                PopupMenuItem(value: 1, child: Text('Réglages de la bulle')),
+              ],
             ),
           ],
         ),
@@ -983,14 +988,21 @@ class _NameNudge extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Container(
-      margin: const EdgeInsets.fromLTRB(12, 10, 12, 0),
-      padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
-      decoration: BoxDecoration(color: cs.secondary.withValues(alpha: .14), borderRadius: BorderRadius.circular(16)),
+      padding: const EdgeInsets.fromLTRB(16, 8, 6, 8),
+      decoration: BoxDecoration(
+        color: context.love.surface2,
+        border: Border(bottom: BorderSide(color: cs.outline, width: .6)),
+      ),
       child: Row(
         children: [
-          const Text('💌', style: TextStyle(fontSize: 22)),
-          const SizedBox(width: 10),
-          const Expanded(child: Text('Dis à ton amour comment tu t\'appelles : ton prénom lui arrivera chiffré.')),
+          Icon(Icons.badge_outlined, size: 20, color: cs.onSurfaceVariant),
+          const SizedBox(width: 12),
+          const Expanded(
+            child: Text(
+              'Dis à ton amour comment tu t\'appelles : ton prénom lui arrivera chiffré.',
+              style: TextStyle(fontSize: 13.5, height: 1.35),
+            ),
+          ),
           TextButton(
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
@@ -1053,10 +1065,10 @@ class _E2EBadge extends StatelessWidget {
       child: GestureDetector(
         onTap: verified ? null : onVerify,
         child: Container(
-          margin: const EdgeInsets.symmetric(vertical: 14),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          margin: const EdgeInsets.fromLTRB(24, 14, 24, 14),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
           decoration: BoxDecoration(
-            color: cs.surfaceContainer.withValues(alpha: .7),
+            color: BubbleLook.of(context).plain ? context.love.surface2 : cs.surface.withValues(alpha: .85),
             borderRadius: BorderRadius.circular(10),
           ),
           child: Row(
@@ -1103,11 +1115,18 @@ class _DaySeparator extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.only(top: 14, bottom: 6),
+      padding: const EdgeInsets.only(top: 16, bottom: 6),
       child: Center(
-        child: Text(
-          _dayLabel(ms),
-          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: cs.onSurfaceVariant),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            color: BubbleLook.of(context).plain ? context.love.surface2 : cs.surface.withValues(alpha: .85),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
+            _dayLabel(ms),
+            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: cs.onSurfaceVariant),
+          ),
         ),
       ),
     );
@@ -1124,8 +1143,7 @@ class _Empty extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context);
     // Défilable : avec le clavier ouvert, la place se réduit et le cœur rapetisse.
-    return LoveBackground(
-      count: 10,
+    return SizedBox.expand(
       child: LayoutBuilder(
         builder: (context, box) => SingleChildScrollView(
           child: ConstrainedBox(
@@ -1136,9 +1154,9 @@ class _Empty extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    EntwinedHeart(size: box.maxHeight < 520 ? 110 : 170),
-                    const SizedBox(height: 16),
-                    Text('Votre bulle est prête', style: t.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+                    Image.asset('assets/brand/heart.png', width: box.maxHeight < 520 ? 56 : 72),
+                    const SizedBox(height: 18),
+                    Text('Votre bulle est prête', style: t.textTheme.titleLarge),
                     const SizedBox(height: 6),
                     Text(
                       'Écris le premier mot doux. Il sera chiffré sur ce téléphone, et seul celui de ton amour pourra le lire.',
@@ -1374,7 +1392,7 @@ class _BubbleState extends State<_Bubble> with TickerProviderStateMixin {
       ],
     );
 
-    final semantics = '${mine ? 'Toi' : widget.service.partnerLabel}, ${_time(m.sentAt)} : ${_snippet(m).$2}';
+    final semantics = '${mine ? 'Toi' : widget.service.partnerLabel}, ${_time(m.sentAt)} : ${messageSnippet(m).$2}';
     Widget row = Semantics(
       label: semantics,
       child: GestureDetector(
@@ -1563,8 +1581,8 @@ class _MomentQuote extends StatelessWidget {
 
 // ===================================================================== citations (réponses)
 
-/// Ce qu'on montre d'un message cité : une icône (photo, vidéo, vocal, sticker) et un texte court.
-(IconData?, String) _snippet(ChatMessage? q) {
+/// Aperçu d'un message (icône et texte), pour une citation ou la ligne de la conversation dans « Nous ».
+(IconData?, String) messageSnippet(ChatMessage? q) {
   if (q == null) return (null, 'Message introuvable');
   if (q.deleted) return (Icons.block_rounded, 'Message supprimé');
   if (_isViewOnce(q)) {
@@ -1616,7 +1634,7 @@ class _QuoteBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (snipIcon, snipText) = _snippet(q);
+    final (snipIcon, snipText) = messageSnippet(q);
     final md = q?.media;
     final thumb = q != null && !q!.deleted && md != null && md.kind != 3 && md.thumb.isNotEmpty ? md.thumb : null;
     final shownIcon = text == null ? snipIcon : icon;
@@ -1778,7 +1796,7 @@ class _Composer extends StatelessWidget {
             q: editing,
             name: 'Modifier le message',
             icon: Icons.edit_outlined,
-            text: editing.body.isEmpty ? _snippet(editing).$2 : editing.body,
+            text: editing.body.isEmpty ? messageSnippet(editing).$2 : editing.body,
             accent: cs.primary,
             fg: cs.onSurface,
             background: quoteBg,
@@ -1803,11 +1821,7 @@ class _Composer extends StatelessWidget {
         children: [
           Expanded(
             child: Container(
-              decoration: BoxDecoration(
-                color: cs.surfaceContainer,
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: cs.outline),
-              ),
+              decoration: BoxDecoration(color: context.love.surface2, borderRadius: BorderRadius.circular(24)),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -1950,6 +1964,19 @@ class _MediaBubble extends StatelessWidget {
     final width = min(MediaQuery.sizeOf(context).width * .68, 280.0);
     final aspect = md.width > 0 && md.height > 0 ? (md.width / md.height).clamp(.62, 1.8) : 1.0;
     final caption = m.body.isNotEmpty;
+    // Sans légende ni citation : la photo seule, aux coins de la bulle, sans cadre de couleur.
+    if (!caption && quote == null) {
+      return ClipRRect(
+        borderRadius: radius,
+        child: SizedBox(
+          width: width,
+          child: AspectRatio(
+            aspectRatio: aspect,
+            child: _Tile(m: m, service: service, showTime: true),
+          ),
+        ),
+      );
+    }
     return Container(
       width: width,
       padding: const EdgeInsets.all(3),
@@ -2094,7 +2121,9 @@ class _AlbumBubble extends StatelessWidget {
     final head = group.first;
     final caption = head.body.isNotEmpty;
     final width = min(MediaQuery.sizeOf(context).width * .68, 280.0);
-    final inner = width - 6;
+    // Sans légende ni citation : la grille seule, sans cadre de couleur.
+    final framed = caption || quote != null;
+    final inner = framed ? width - 6 : width;
     const gap = 2.0;
     final half = (inner - gap) / 2;
     // L'heure et les coches : celles du dernier envoyé ; « en attente » tant que tout n'est pas parti.
@@ -2188,15 +2217,15 @@ class _AlbumBubble extends StatelessWidget {
 
     return Container(
       width: width,
-      padding: const EdgeInsets.all(3),
-      decoration: BubbleLook.of(context).box(context, fromMe: mine, radius: radius),
+      padding: EdgeInsets.all(framed ? 3 : 0),
+      decoration: framed ? BubbleLook.of(context).box(context, fromMe: mine, radius: radius) : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
           if (quote != null) Padding(padding: const EdgeInsets.fromLTRB(2, 2, 2, 3), child: quote),
           ClipRRect(
-            borderRadius: BorderRadius.circular(max(0, radius.topLeft.x - 3)),
+            borderRadius: framed ? BorderRadius.circular(max(0, radius.topLeft.x - 3)) : radius,
             child: Stack(
               children: [
                 grid,
@@ -2655,7 +2684,7 @@ class _VoiceBubble extends StatelessWidget {
                                       decoration: BoxDecoration(
                                         borderRadius: BorderRadius.circular(2),
                                         color: i / md.thumb.length <= progress && progress > 0
-                                            ? (mine ? fg : cs.secondary)
+                                            ? (mine ? fg : cs.primary)
                                             : fg.withValues(alpha: .32),
                                       ),
                                     ),

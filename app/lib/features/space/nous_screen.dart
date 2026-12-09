@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../src/rust/api/device.dart';
 import '../../src/rust/api/space.dart';
 import '../../theme/foulov_theme.dart';
+import '../chat/chat_screen.dart' show messageSnippet;
 import '../chat/chat_service.dart';
 import '../chat/space_screen.dart';
 import '../dates/reminders.dart';
@@ -11,8 +12,9 @@ import 'moments.dart';
 import 'story_screen.dart';
 import 'widgets.dart';
 
-/// « Nous » : l'accueil, votre profil de couple. Couverture, photo à deux, vos instants, vos jours ensemble,
-/// la prochaine date, le dernier mot doux.
+/// « Nous » : l'accueil, organisé comme la liste de WhatsApp. En haut le logo et les réglages, puis vos instants,
+/// la conversation (sa ligne, avec le dernier message, l'heure et ce qui n'est pas lu), et « Vous deux » :
+/// votre profil de couple, la prochaine date, les lettres qui attendent, votre histoire.
 class NousScreen extends StatelessWidget {
   const NousScreen({
     super.key,
@@ -33,170 +35,100 @@ class NousScreen extends StatelessWidget {
       listenable: Listenable.merge([chat, space]),
       builder: (context, _) {
         final cs = context.cs;
-        final top = MediaQuery.paddingOf(context).top;
         final me = chat.profile.myName ?? 'Toi';
         final since = parseIso(chat.profile.togetherSince);
+        final flame = space.stats?.flameDays ?? 0;
         return Scaffold(
           body: CustomScrollView(
             slivers: [
-              SliverToBoxAdapter(
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    _Cover(chat: chat, height: 190 + top),
-                    Positioned(
-                      top: top + 4,
-                      right: 4,
-                      child: Row(
-                        children: [
-                          _RoundAction(
-                            icon: Icons.edit_outlined,
-                            tooltip: 'Modifier notre profil',
-                            onTap: () => _push(context, EditProfileScreen(chat: chat)),
-                          ),
-                          _RoundAction(
-                            icon: Icons.settings_outlined,
-                            tooltip: 'Réglages',
-                            onTap: () => _push(
-                              context,
-                              SpaceScreen(service: chat, onShowSymbols: onShowSymbols, onSignOut: onSignOut),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(16, 132 + top, 16, 0),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          CoupleAvatar(
-                            space: space,
-                            size: 84,
-                            ring: space.theirsUnseen,
-                            onTap: () => space.theirs.isNotEmpty
-                                ? openMoments(context, space, mine: false)
-                                : _push(context, EditProfileScreen(chat: chat)),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: Text.rich(
-                                TextSpan(
-                                  children: [
-                                    TextSpan(text: me),
-                                    // Une icône, pas le caractère ♥ (que le système dessine en émoji rouge).
-                                    WidgetSpan(
-                                      alignment: PlaceholderAlignment.middle,
-                                      child: Padding(
-                                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                                        child: Icon(Icons.favorite_rounded, size: 18, color: cs.primary),
-                                      ),
-                                    ),
-                                    TextSpan(text: chat.partnerLabel),
-                                  ],
-                                ),
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+              SliverAppBar(
+                pinned: true,
+                title: Image.asset(
+                  context.night ? 'assets/brand/wordmark_night.png' : 'assets/brand/wordmark.png',
+                  height: 24,
+                  filterQuality: FilterQuality.medium,
+                  semanticLabel: 'FouLove',
                 ),
+                actions: [
+                  IconButton(
+                    icon: const Icon(Icons.photo_camera_outlined),
+                    tooltip: 'Partager un instant',
+                    onPressed: () => composeMoment(context, space),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.settings_outlined),
+                    tooltip: 'Réglages',
+                    onPressed: () =>
+                        _push(context, SpaceScreen(service: chat, onShowSymbols: onShowSymbols, onSignOut: onSignOut)),
+                  ),
+                  const SizedBox(width: 8),
+                ],
               ),
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-                sliver: SliverList.list(
-                  children: [
-                    if (space.bio != null)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 10, left: 2),
-                        child: Text('« ${space.bio} »', style: TextStyle(color: cs.onSurfaceVariant, fontSize: 14.5)),
-                      ),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        if (since != null) ...[
-                          LoveChip(
-                            icon: Icons.favorite_rounded,
-                            label: _togetherLabel(since),
-                            onTap: () => _push(context, StoryScreen(chat: chat)),
-                          ),
-                          LoveChip(muted: true, label: _ymd(since)),
-                        ] else
-                          LoveChip(
-                            icon: Icons.add_rounded,
-                            label: 'Depuis quand êtes-vous ensemble ?',
-                            onTap: () => _push(context, EditProfileScreen(chat: chat)),
-                          ),
-                        if ((space.stats?.flameDays ?? 0) > 0)
-                          LoveChip(
-                            icon: Icons.local_fire_department_rounded,
-                            muted: !(space.stats?.flameToday ?? false),
-                            label:
-                                '${space.stats!.flameDays} ${space.stats!.flameDays == 1 ? 'jour' : 'jours'} de flamme',
-                            onTap: () => _flameInfo(context),
-                          ),
-                      ],
+              SliverList.list(
+                children: [
+                  _HistoryCard(chat: chat),
+                  _MomentsRow(chat: chat),
+                  const SizedBox(height: 6),
+                  _Conversation(chat: chat, onTap: onOpenChat),
+                  const _Header('Vous deux'),
+                  _Row(
+                    leading: CoupleAvatar(space: space, size: 44),
+                    title: '$me & ${chat.partnerLabel}',
+                    subtitle: since != null
+                        ? '${_togetherLabel(since)} · ${_ymd(since)}'
+                        : (space.bio != null ? '« ${space.bio} »' : 'Votre photo, vos prénoms, votre date'),
+                    onTap: () => _push(context, EditProfileScreen(chat: chat)),
+                  ),
+                  if (since == null)
+                    _Row(
+                      leading: const GlowIcon(Icons.favorite_border_rounded, accent: true),
+                      title: 'Depuis quand êtes-vous ensemble ?',
+                      subtitle: 'Pour compter vos jours et fêter vos anniversaires',
+                      onTap: () => _push(context, EditProfileScreen(chat: chat)),
                     ),
-                    _HistoryCard(chat: chat),
-                    SectionLabel('Vos instants'),
-                    _MomentsRow(chat: chat),
-                    const SizedBox(height: 18),
-                    _NextDate(chat: chat),
-                    _LastWord(chat: chat, onTap: onOpenChat),
-                    if (space.unreadLetters > 0) ...[
-                      const SizedBox(height: 10),
-                      LoveCard(
-                        onTap: onOpenLetters,
-                        child: Row(
-                          children: [
-                            const GlowIcon(Icons.mail_outline_rounded, size: 40),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                space.unreadLetters == 1
-                                    ? 'Une lettre de ${chat.partnerLabel} t\'attend'
-                                    : '${space.unreadLetters} lettres de ${chat.partnerLabel} t\'attendent',
-                                style: const TextStyle(fontWeight: FontWeight.w600),
-                              ),
-                            ),
-                            Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant),
-                          ],
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 10),
-                    LoveCard(
-                      onTap: () => _push(context, StoryScreen(chat: chat)),
+                  _NextDate(chat: chat),
+                  if (space.unreadLetters > 0)
+                    _Row(
+                      leading: const GlowIcon(Icons.mail_outline_rounded, accent: true),
+                      title: space.unreadLetters == 1
+                          ? 'Une lettre de ${chat.partnerLabel} t\'attend'
+                          : '${space.unreadLetters} lettres de ${chat.partnerLabel} t\'attendent',
+                      onTap: onOpenLetters,
+                      trailing: _Count(space.unreadLetters),
+                    ),
+                  if (flame > 0)
+                    _Row(
+                      leading: GlowIcon(Icons.local_fire_department_rounded, accent: space.stats?.flameToday ?? false),
+                      title: '$flame ${flame == 1 ? 'jour' : 'jours'} de flamme',
+                      subtitle: (space.stats?.flameToday ?? false)
+                          ? 'Vous vous êtes écrit tous les deux aujourd\'hui'
+                          : 'Écrivez-vous tous les deux avant minuit',
+                      onTap: () => _flameInfo(context),
+                    ),
+                  _Row(
+                    leading: const GlowIcon(Icons.auto_stories_outlined),
+                    title: 'Notre histoire',
+                    subtitle: 'Votre rencontre, vos dates, vous en chiffres',
+                    onTap: () => _push(context, StoryScreen(chat: chat)),
+                  ),
+                  SizedBox(height: 28),
+                  Center(
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 24),
                       child: Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          const GlowIcon(Icons.auto_stories_outlined, size: 40),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text('Notre histoire', style: TextStyle(fontWeight: FontWeight.w600)),
-                                Text(
-                                  'Votre rencontre, vos anniversaires, vos étapes, vous en chiffres',
-                                  style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant),
-                                ),
-                              ],
-                            ),
+                          Icon(Icons.lock_outline_rounded, size: 13, color: cs.onSurfaceVariant),
+                          const SizedBox(width: 6),
+                          Text(
+                            'Chiffré de bout en bout, rien que vous deux',
+                            style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant),
                           ),
-                          Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant),
                         ],
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -267,69 +199,7 @@ String _ymd(DateTime since) {
   ].join(' · ');
 }
 
-class _Cover extends StatelessWidget {
-  const _Cover({required this.chat, required this.height});
-
-  final ChatService chat;
-  final double height;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = context.cs;
-    return SizedBox(
-      height: height,
-      width: double.infinity,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          PictureView(
-            space: chat.space,
-            picture: chat.space.cover,
-            fallback: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [cs.primary, cs.secondary, context.love.gold],
-                ),
-              ),
-            ),
-          ),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Colors.black.withValues(alpha: .28), Colors.transparent, cs.surface],
-                stops: const [0, .45, 1],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _RoundAction extends StatelessWidget {
-  const _RoundAction({required this.icon, required this.tooltip, required this.onTap});
-
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => IconButton(
-    onPressed: onTap,
-    tooltip: tooltip,
-    icon: Icon(
-      icon,
-      color: Colors.white,
-      shadows: const [Shadow(blurRadius: 8, color: Colors.black38)],
-    ),
-  );
-}
-
+/// Vos instants, comme les statuts de WhatsApp : ronds de photo, anneau rouge pour ce qui n'est pas encore vu.
 class _MomentsRow extends StatelessWidget {
   const _MomentsRow({required this.chat});
 
@@ -339,113 +209,112 @@ class _MomentsRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final space = chat.space;
     final cs = context.cs;
-    Widget bubble({required Widget child, required String label, required VoidCallback onTap, bool bold = false}) =>
-        GestureDetector(
-          onTap: onTap,
-          child: SizedBox(
-            width: 72,
-            child: Column(
-              children: [
-                child,
-                const SizedBox(height: 5),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12, fontWeight: bold ? FontWeight.w600 : FontWeight.w400),
-                ),
-              ],
-            ),
-          ),
-        );
-    Widget preview(Moment m, {required bool ring}) => Container(
-      padding: const EdgeInsets.all(2.5),
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: ring ? context.love.ring(cs) : null,
-        color: ring ? null : cs.outline,
-      ),
-      child: Container(
-        padding: const EdgeInsets.all(2.5),
-        decoration: BoxDecoration(shape: BoxShape.circle, color: cs.surface),
-        child: ClipOval(
-          child: SizedBox.square(
-            dimension: 54,
-            child: m.kind == 4
-                ? DecoratedBox(
-                    decoration: BoxDecoration(gradient: LinearGradient(colors: MomentStyles.of(m.style))),
-                    child: const Icon(Icons.format_quote_rounded, color: Colors.white),
-                  )
-                : Image.memory(m.media!.thumb, fit: BoxFit.cover, gaplessPlayback: true),
+    Widget item({required Widget child, required String label, String? sub, required VoidCallback onTap}) => InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: SizedBox(
+        width: 78,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Column(
+            children: [
+              child,
+              const SizedBox(height: 6),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500),
+              ),
+              if (sub != null) Text(sub, maxLines: 1, style: TextStyle(fontSize: 11.5, color: cs.onSurfaceVariant)),
+            ],
           ),
         ),
       ),
     );
-    final mine = space.mine, theirs = space.theirs;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        bubble(
-          label: mine.isEmpty ? 'Toi' : 'Toi · ${ago(mine.last.createdAt).replaceFirst('il y a ', '')}',
-          onTap: () => mine.isEmpty ? composeMoment(context, space) : openMoments(context, space, mine: true),
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              if (mine.isEmpty)
-                Container(
-                  width: 64,
-                  height: 64,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: cs.secondary, width: 2),
-                    color: context.love.soft,
-                  ),
-                  child: Icon(Icons.add_rounded, color: cs.primary, size: 28),
+    Widget preview(Moment m, {required bool ring}) => Container(
+      padding: const EdgeInsets.all(2.5),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: ring ? cs.primary : cs.outline, width: ring ? 2.5 : 1.5),
+      ),
+      child: ClipOval(
+        child: SizedBox.square(
+          dimension: 56,
+          child: m.kind == 4
+              ? DecoratedBox(
+                  decoration: BoxDecoration(gradient: LinearGradient(colors: MomentStyles.of(m.style))),
+                  child: const Icon(Icons.format_quote_rounded, color: Colors.white),
                 )
-              else
-                preview(mine.last, ring: false),
-              if (mine.isNotEmpty)
-                Positioned(
-                  right: -2,
-                  bottom: -2,
-                  child: GestureDetector(
-                    onTap: () => composeMoment(context, space),
-                    child: Container(
-                      width: 24,
-                      height: 24,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: cs.primary,
-                        border: Border.all(color: cs.surface, width: 2),
+              : Image.memory(m.media!.thumb, fit: BoxFit.cover, gaplessPlayback: true),
+        ),
+      ),
+    );
+    final mine = space.mine, theirs = space.theirs;
+    String since(Moment m) => ago(m.createdAt).replaceFirst('il y a ', '');
+    return SizedBox(
+      height: 112,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        children: [
+          item(
+            label: 'Toi',
+            sub: mine.isEmpty ? 'Ajouter' : since(mine.last),
+            onTap: () => mine.isEmpty ? composeMoment(context, space) : openMoments(context, space, mine: true),
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                if (mine.isEmpty)
+                  Container(
+                    width: 64,
+                    height: 64,
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: context.love.surface2),
+                    child: Icon(Icons.add_rounded, color: cs.onSurface, size: 28),
+                  )
+                else
+                  preview(mine.last, ring: false),
+                if (mine.isNotEmpty)
+                  Positioned(
+                    right: -2,
+                    bottom: -2,
+                    child: GestureDetector(
+                      onTap: () => composeMoment(context, space),
+                      child: Container(
+                        width: 24,
+                        height: 24,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: cs.primary,
+                          border: Border.all(color: cs.surface, width: 2),
+                        ),
+                        child: const Icon(Icons.add_rounded, size: 16, color: Colors.white),
                       ),
-                      child: Icon(Icons.add_rounded, size: 16, color: cs.onPrimary),
                     ),
                   ),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 6),
-        if (theirs.isNotEmpty)
-          bubble(
-            label: '${chat.partnerLabel} · ${ago(theirs.last.createdAt).replaceFirst('il y a ', '')}',
-            bold: space.theirsUnseen,
-            onTap: () => openMoments(context, space, mine: false),
-            child: preview(theirs.last, ring: space.theirsUnseen),
-          ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.only(top: 14),
-            child: Text(
-              theirs.isEmpty && mine.isEmpty
-                  ? 'Partage un instant de ta journée : il disparaît après 24 h.'
-                  : 'Visibles 24 h, rien que par vous deux.',
-              style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant, height: 1.35),
+              ],
             ),
           ),
-        ),
-      ],
+          if (theirs.isNotEmpty)
+            item(
+              label: chat.partnerLabel,
+              sub: since(theirs.last),
+              onTap: () => openMoments(context, space, mine: false),
+              child: preview(theirs.last, ring: space.theirsUnseen),
+            ),
+          if (theirs.isEmpty && mine.isEmpty)
+            SizedBox(
+              width: 220,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 22, 0, 0),
+                child: Text(
+                  'Un instant de ta journée, visible 24 h, rien que par vous deux.',
+                  style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant, height: 1.38),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -463,31 +332,42 @@ class _HistoryCard extends StatelessWidget {
     final h = space.history;
     final name = chat.partnerLabel;
     final cs = context.cs;
+    // Bandeau d'information en haut de l'accueil, sur un gris léger (comme les annonces de WhatsApp).
     Widget card(IconData icon, String title, String body, {List<Widget> actions = const [], bool busy = false}) =>
         Padding(
-          padding: const EdgeInsets.only(top: 14),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
           child: LoveCard(
-            color: Color.lerp(cs.surfaceContainer, context.love.soft, .6),
+            padding: const EdgeInsets.fromLTRB(16, 14, 12, 10),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    busy
-                        ? const SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2.4))
-                        : Icon(icon, color: cs.primary),
-                    const SizedBox(width: 10),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 1),
+                      child: busy
+                          ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2.2))
+                          : Icon(icon, color: cs.primary, size: 22),
+                    ),
+                    const SizedBox(width: 12),
                     Expanded(
-                      child: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                          const SizedBox(height: 3),
+                          Text(body, style: TextStyle(fontSize: 13.5, color: cs.onSurfaceVariant, height: 1.38)),
+                        ],
+                      ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 6),
-                Text(body, style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant, height: 1.35)),
                 if (actions.isNotEmpty) ...[
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   Row(mainAxisAlignment: MainAxisAlignment.end, children: actions),
-                ],
+                ] else
+                  const SizedBox(height: 4),
               ],
             ),
           ),
@@ -585,86 +465,251 @@ class _NextDate extends StatelessWidget {
     if (list.isEmpty) return const SizedBox.shrink();
     final u = list.first;
     final n = u.daysLeft(DateTime.now());
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: LoveCard(
-        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => StoryScreen(chat: chat))),
-        child: Row(
-          children: [
-            GlowIcon(u.birthday ? Icons.cake_outlined : Icons.card_giftcard_rounded),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(u.title, style: const TextStyle(fontWeight: FontWeight.w600)),
-                  Text(
-                    '${frDate(u.next, weekday: true, year: u.next.year != DateTime.now().year)} · '
-                    '${n == 0 ? 'aujourd\'hui' : (n == 1 ? 'demain' : 'dans $n jours')}',
-                    style: TextStyle(fontSize: 12.5, color: context.cs.onSurfaceVariant),
-                  ),
-                ],
-              ),
-            ),
-            LoveChip(label: n == 0 ? 'Aujourd\'hui ♡' : '$n j'),
-          ],
-        ),
-      ),
+    return _Row(
+      leading: GlowIcon(u.birthday ? Icons.cake_outlined : Icons.event_outlined, accent: n <= 1),
+      title: u.title,
+      subtitle: frDate(u.next, weekday: true, year: u.next.year != DateTime.now().year),
+      trailingText: n == 0 ? 'Aujourd\'hui' : (n == 1 ? 'Demain' : 'Dans $n j'),
+      trailingAccent: n <= 1,
+      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => StoryScreen(chat: chat))),
     );
   }
 }
 
-class _LastWord extends StatelessWidget {
-  const _LastWord({required this.chat, required this.onTap});
+/// La conversation, comme une ligne de la liste WhatsApp : photo, prénom, heure du dernier message ;
+/// en dessous l'aperçu (avec les coches si c'est toi), « écrit… », et le nombre de messages non lus.
+class _Conversation extends StatelessWidget {
+  const _Conversation({required this.chat, required this.onTap});
 
   final ChatService chat;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final m = chat.messages.where((m) => !m.fromMe && !m.deleted).firstOrNull;
-    if (m == null) return const SizedBox.shrink();
-    final unread = m.status == 0;
-    final text = m.body.isNotEmpty
-        ? m.body
-        : switch (m.media?.kind) {
-            1 => '📷 Photo',
-            2 => '🎬 Vidéo',
-            3 => '🎙️ Message vocal',
-            4 => 'Sticker',
-            _ => '…',
-          };
-    return LoveCard(
-      onTap: onTap,
-      child: Row(
+    final cs = context.cs;
+    final last = chat.messages.firstOrNull;
+    final unread = chat.messages.where((m) => !m.fromMe && m.status == 0 && !m.deleted).length;
+    final muted = cs.onSurfaceVariant;
+    Widget preview;
+    if (chat.partnerTyping) {
+      preview = Text(
+        'écrit…',
+        style: TextStyle(fontSize: 15, color: cs.primary, fontWeight: FontWeight.w500),
+      );
+    } else if (last == null) {
+      preview = Text('Écris votre premier message', style: TextStyle(fontSize: 15, color: muted));
+    } else {
+      final (icon, text) = messageSnippet(last);
+      final strong = unread > 0;
+      final color = strong ? cs.onSurface : muted;
+      preview = Row(
         children: [
-          CoupleAvatar(space: chat.space, size: 38),
-          const SizedBox(width: 10),
+          if (last.fromMe && !last.deleted) ...[
+            Icon(
+              switch (last.status) {
+                0 => Icons.schedule_rounded,
+                1 => Icons.check_rounded,
+                _ => Icons.done_all_rounded,
+              },
+              size: 17,
+              color: last.status >= 3 ? cs.primary : muted,
+            ),
+            const SizedBox(width: 3),
+          ],
+          if (icon != null) ...[Icon(icon, size: 16, color: color), const SizedBox(width: 4)],
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(chat.partnerLabel, style: const TextStyle(fontWeight: FontWeight.w600)),
-                Text(
-                  text,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: unread ? context.cs.onSurface : context.cs.onSurfaceVariant,
-                    fontWeight: unread ? FontWeight.w600 : FontWeight.w400,
-                  ),
-                ),
-              ],
+            child: Text(
+              text.replaceAll('\n', ' '),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 15,
+                color: color,
+                fontWeight: strong ? FontWeight.w500 : FontWeight.w400,
+                fontStyle: last.deleted ? FontStyle.italic : null,
+              ),
             ),
           ),
-          if (unread)
-            Container(
-              width: 10,
-              height: 10,
-              decoration: BoxDecoration(color: context.cs.primary, shape: BoxShape.circle),
-            ),
         ],
+      );
+    }
+    return Semantics(
+      button: true,
+      label: unread > 0
+          ? 'Conversation avec ${chat.partnerLabel}, $unread message${unread > 1 ? 's' : ''} non lu${unread > 1 ? 's' : ''}'
+          : 'Conversation avec ${chat.partnerLabel}',
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+          child: Row(
+            children: [
+              CoupleAvatar(space: chat.space, size: 54),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            chat.partnerLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, letterSpacing: -.2),
+                          ),
+                        ),
+                        if (last != null)
+                          Text(
+                            listTime(last.sentAt),
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: unread > 0 ? cs.primary : muted,
+                              fontWeight: unread > 0 ? FontWeight.w600 : FontWeight.w400,
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Row(
+                      children: [
+                        Expanded(child: preview),
+                        if (unread > 0) ...[const SizedBox(width: 8), _Count(unread)],
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Heure d'une ligne de liste, comme WhatsApp : « 20:21 », « Hier », « mardi », « 12/03/25 ».
+String listTime(int ms) {
+  final d = DateTime.fromMillisecondsSinceEpoch(ms);
+  final now = DateTime.now();
+  final days = DateTime(now.year, now.month, now.day).difference(DateTime(d.year, d.month, d.day)).inDays;
+  String two(int n) => n.toString().padLeft(2, '0');
+  if (days <= 0) return '${two(d.hour)}:${two(d.minute)}';
+  if (days == 1) return 'Hier';
+  if (days < 7) return weekdays[d.weekday - 1];
+  return '${two(d.day)}/${two(d.month)}/${two(d.year % 100)}';
+}
+
+/// Pastille ronde du nombre de non-lus.
+class _Count extends StatelessWidget {
+  const _Count(this.n);
+
+  final int n;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    constraints: const BoxConstraints(minWidth: 22),
+    height: 22,
+    padding: const EdgeInsets.symmetric(horizontal: 6),
+    alignment: Alignment.center,
+    decoration: BoxDecoration(color: context.cs.primary, borderRadius: BorderRadius.circular(11)),
+    child: Text(
+      n > 99 ? '99+' : '$n',
+      style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
+    ),
+  );
+}
+
+/// Titre de groupe de l'accueil.
+class _Header extends StatelessWidget {
+  const _Header(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 22, 20, 6),
+    child: Text(
+      text,
+      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: context.cs.onSurfaceVariant),
+    ),
+  );
+}
+
+/// Ligne de l'accueil : icône, titre, sous-titre, et à droite une valeur ou un chevron.
+class _Row extends StatelessWidget {
+  const _Row({
+    required this.leading,
+    required this.title,
+    this.subtitle,
+    this.onTap,
+    this.trailing,
+    this.trailingText,
+    this.trailingAccent = false,
+  });
+
+  final Widget leading;
+  final String title;
+  final String? subtitle;
+  final VoidCallback? onTap;
+  final Widget? trailing;
+  final String? trailingText;
+  final bool trailingAccent;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = context.cs;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 10, 16, 10),
+        child: Row(
+          children: [
+            SizedBox(width: 44, child: Center(child: leading)),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500, letterSpacing: -.15),
+                  ),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 13.5, color: cs.onSurfaceVariant),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (trailingText != null)
+              Padding(
+                padding: const EdgeInsets.only(left: 8),
+                child: Text(
+                  trailingText!,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w500,
+                    color: trailingAccent ? cs.primary : cs.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            if (trailing != null) Padding(padding: const EdgeInsets.only(left: 8), child: trailing),
+            if (trailing == null && onTap != null)
+              Padding(
+                padding: const EdgeInsets.only(left: 4),
+                child: Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant.withValues(alpha: .7)),
+              ),
+          ],
+        ),
       ),
     );
   }

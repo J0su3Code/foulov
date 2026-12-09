@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../account/account_service.dart';
 import '../account/danger_screen.dart';
+import '../../theme/foulov_theme.dart';
 import '../../ui/love.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -842,29 +843,36 @@ class _InviteScreenState extends State<InviteScreen> {
               Center(
                 child: Container(
                   padding: const EdgeInsets.all(16),
+                  // Toujours sur blanc, même la nuit (comme le QR code de WhatsApp) : se scanne partout.
                   decoration: BoxDecoration(
-                    color: cs.surfaceContainer,
-                    borderRadius: BorderRadius.circular(30),
-                    boxShadow: [BoxShadow(color: cs.secondary.withValues(alpha: .28), blurRadius: 40, spreadRadius: 2)],
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(color: cs.outline),
                   ),
                   child: _qr == null
                       ? const SizedBox.square(dimension: 200, child: Center(child: CircularProgressIndicator()))
                       : QrImageView(
                           data: _qr!,
                           size: 200,
-                          backgroundColor: cs.surfaceContainer,
-                          eyeStyle: QrEyeStyle(eyeShape: QrEyeShape.circle, color: cs.primary),
-                          dataModuleStyle: QrDataModuleStyle(
+                          backgroundColor: Colors.white,
+                          eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.circle, color: FouLovColors.rouge),
+                          dataModuleStyle: const QrDataModuleStyle(
                             dataModuleShape: QrDataModuleShape.circle,
-                            color: cs.onSurface,
+                            color: FouLovColors.encre,
                           ),
                           semanticsLabel: 'QR code d\'invitation',
                         ),
                 ),
               ),
               const SizedBox(height: 18),
-              const Center(child: BeatingHeart(size: 42)),
-              Center(child: Text('En attente de ton amour…', style: _soft(context))),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                  const SizedBox(width: 10),
+                  Text('En attente de ton amour…', style: _soft(context)),
+                ],
+              ),
               const SizedBox(height: 10),
               if (_code != null)
                 Theme(

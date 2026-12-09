@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 
 import '../../src/rust/api/space.dart';
 import '../../theme/foulov_theme.dart';
-import '../../ui/love.dart';
 import '../chat/chat_service.dart';
 import 'widgets.dart';
 
@@ -19,47 +18,31 @@ class LettersScreen extends StatelessWidget {
     return ListenableBuilder(
       listenable: space,
       builder: (context, _) {
-        final t = Theme.of(context);
         final letters = space.letters;
         return Scaffold(
-          body: SafeArea(
-            bottom: false,
-            child: CustomScrollView(
-              slivers: [
+          // Comme Gmail ou WhatsApp : le bouton pour écrire flotte en bas à droite.
+          floatingActionButton: letters.isEmpty
+              ? null
+              : FloatingActionButton.extended(
+                  heroTag: null,
+                  onPressed: () => _write(context),
+                  icon: const Icon(Icons.edit_outlined),
+                  label: const Text('Écrire'),
+                ),
+          body: CustomScrollView(
+            slivers: [
+              const SliverAppBar(pinned: true, title: Text('Lettres')),
+              if (letters.isEmpty)
+                SliverFillRemaining(hasScrollBody: false, child: _Empty(onWrite: () => _write(context)))
+              else
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 14, 12, 4),
-                  sliver: SliverToBoxAdapter(
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'Lettres',
-                            style: t.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800),
-                          ),
-                        ),
-                        FilledButton.icon(
-                          style: FilledButton.styleFrom(minimumSize: const Size(64, 42)),
-                          onPressed: () => _write(context),
-                          icon: const Icon(Icons.edit_outlined, size: 18),
-                          label: const Text('Écrire'),
-                        ),
-                      ],
-                    ),
+                  padding: const EdgeInsets.only(bottom: 96),
+                  sliver: SliverList.builder(
+                    itemCount: letters.length,
+                    itemBuilder: (context, i) => _LetterTile(chat: chat, l: letters[i]),
                   ),
                 ),
-                if (letters.isEmpty)
-                  SliverFillRemaining(hasScrollBody: false, child: _Empty(onWrite: () => _write(context)))
-                else
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 32),
-                    sliver: SliverList.separated(
-                      itemCount: letters.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 10),
-                      itemBuilder: (context, i) => _LetterTile(chat: chat, l: letters[i]),
-                    ),
-                  ),
-              ],
-            ),
+            ],
           ),
         );
       },
@@ -82,21 +65,27 @@ class _Empty extends StatelessWidget {
     child: Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        const BeatingHeart(size: 60),
-        const SizedBox(height: 18),
-        Text(
-          'Les mots qui comptent',
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+        Container(
+          width: 72,
+          height: 72,
+          decoration: BoxDecoration(color: context.love.surface2, shape: BoxShape.circle),
+          child: Icon(Icons.mail_outline_rounded, size: 32, color: context.cs.onSurface),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 20),
+        Text('Les mots qui comptent', style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 8),
         Text(
           'Une lettre, c\'est plus qu\'un message : on la prend, on la garde. '
           'Et une capsule ne s\'ouvre qu\'au jour que tu choisis.',
           textAlign: TextAlign.center,
-          style: TextStyle(color: context.cs.onSurfaceVariant, height: 1.4),
+          style: TextStyle(color: context.cs.onSurfaceVariant, height: 1.45),
         ),
-        const SizedBox(height: 18),
-        FilledButton(onPressed: onWrite, child: const Text('Écrire ma première lettre')),
+        const SizedBox(height: 24),
+        FilledButton.icon(
+          onPressed: onWrite,
+          icon: const Icon(Icons.edit_outlined, size: 20),
+          label: const Text('Écrire ma première lettre'),
+        ),
       ],
     ),
   );
@@ -126,14 +115,9 @@ class _LetterTile extends StatelessWidget {
     Widget body = Row(
       children: [
         l.sealed
-            ? const GlowIcon(Icons.lock_outline_rounded, size: 40)
-            : Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(color: context.love.soft, borderRadius: BorderRadius.circular(13)),
-                child: Icon(l.fromMe ? Icons.outbox_outlined : Icons.mail_outline_rounded, color: cs.primary),
-              ),
-        const SizedBox(width: 12),
+            ? const GlowIcon(Icons.hourglass_top_rounded, size: 44)
+            : GlowIcon(l.fromMe ? Icons.outbox_outlined : Icons.mail_outline_rounded, size: 44, accent: fresh),
+        const SizedBox(width: 14),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -142,14 +126,30 @@ class _LetterTile extends StatelessWidget {
                 l.sealed && !l.fromMe ? 'Capsule de ${chat.partnerLabel}' : l.title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontWeight: fresh ? FontWeight.w800 : FontWeight.w600, fontSize: 15),
+                style: TextStyle(fontWeight: fresh ? FontWeight.w700 : FontWeight.w500, fontSize: 16),
               ),
-              Text(sub, style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+              const SizedBox(height: 2),
+              Text(
+                sub,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 13.5, color: fresh ? cs.onSurface : cs.onSurfaceVariant),
+              ),
             ],
           ),
         ),
-        if (fresh) LoveChip(label: 'Nouvelle'),
-        if (l.starred) Icon(Icons.star_rounded, color: context.love.gold),
+        if (l.starred)
+          Padding(
+            padding: const EdgeInsets.only(left: 8),
+            child: Icon(Icons.star_rounded, color: context.love.gold),
+          ),
+        if (fresh)
+          Container(
+            margin: const EdgeInsets.only(left: 10),
+            width: 10,
+            height: 10,
+            decoration: BoxDecoration(color: cs.primary, shape: BoxShape.circle),
+          ),
       ],
     );
     if (l.sealed) {
@@ -181,8 +181,7 @@ class _LetterTile extends StatelessWidget {
         ],
       );
     }
-    return LoveCard(
-      color: fresh ? Color.lerp(cs.surfaceContainer, context.love.soft, .7) : null,
+    return InkWell(
       onTap: () {
         if (l.sealed) {
           ScaffoldMessenger.of(context)
@@ -202,7 +201,7 @@ class _LetterTile extends StatelessWidget {
           ),
         );
       },
-      child: body,
+      child: Padding(padding: const EdgeInsets.fromLTRB(20, 12, 20, 12), child: body),
     );
   }
 }
@@ -293,17 +292,9 @@ class _WriteLetterState extends State<WriteLetter> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
         children: [
-          Container(
-            padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(26),
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [cs.surfaceContainer, context.love.surface2],
-              ),
-              border: Border.all(color: cs.outline),
-            ),
+          // Une page blanche, comme une note : le titre, puis le texte. Pas de cadre.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
             child: Column(
               children: [
                 TextField(
@@ -311,9 +302,12 @@ class _WriteLetterState extends State<WriteLetter> {
                   maxLength: 80,
                   onChanged: (_) => setState(() {}),
                   textCapitalization: TextCapitalization.sentences,
-                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-                  decoration: const InputDecoration(
+                  style: Theme.of(context).textTheme.headlineSmall,
+                  decoration: InputDecoration(
                     hintText: 'Un titre',
+                    hintStyle: Theme.of(
+                      context,
+                    ).textTheme.headlineSmall?.copyWith(color: cs.onSurfaceVariant.withValues(alpha: .7)),
                     filled: false,
                     border: InputBorder.none,
                     enabledBorder: InputBorder.none,
@@ -328,7 +322,7 @@ class _WriteLetterState extends State<WriteLetter> {
                   maxLength: 30000,
                   onChanged: (_) => setState(() {}),
                   textCapitalization: TextCapitalization.sentences,
-                  style: const TextStyle(fontSize: 16, height: 1.6),
+                  style: const TextStyle(fontSize: 17, height: 1.6),
                   decoration: InputDecoration(
                     hintText: 'Mon cœur,\n\n…',
                     filled: false,
@@ -336,7 +330,7 @@ class _WriteLetterState extends State<WriteLetter> {
                     enabledBorder: InputBorder.none,
                     focusedBorder: InputBorder.none,
                     counterText: '',
-                    hintStyle: TextStyle(color: cs.onSurfaceVariant.withValues(alpha: .7)),
+                    hintStyle: TextStyle(fontSize: 17, height: 1.6, color: cs.onSurfaceVariant.withValues(alpha: .7)),
                   ),
                 ),
               ],
@@ -429,39 +423,22 @@ class _ReadLetterState extends State<ReadLetter> {
         body: ListView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
           children: [
-            Container(
-              padding: const EdgeInsets.fromLTRB(22, 24, 22, 26),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(28),
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [cs.surfaceContainer, context.love.surface2],
-                ),
-                border: Border.all(color: cs.outline),
-                boxShadow: [
-                  BoxShadow(color: cs.primary.withValues(alpha: .10), blurRadius: 30, offset: const Offset(0, 12)),
-                ],
-              ),
+            // Se lit comme une page : pas de cadre, une belle typographie.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 8, 8, 24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     '${l.fromMe ? 'De toi' : 'De ${widget.chat.partnerLabel}'} · ${frDate(sent)}',
-                    style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant),
+                    style: TextStyle(fontSize: 13.5, color: cs.onSurfaceVariant),
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    l.title,
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(height: 16),
-                  SelectableText(l.body, style: const TextStyle(fontSize: 16.5, height: 1.65)),
-                  const SizedBox(height: 18),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: Icon(Icons.favorite_rounded, color: cs.primary),
-                  ),
+                  const SizedBox(height: 10),
+                  Text(l.title, style: Theme.of(context).textTheme.headlineMedium),
+                  const SizedBox(height: 20),
+                  SelectableText(l.body, style: const TextStyle(fontSize: 17, height: 1.65)),
+                  const SizedBox(height: 24),
+                  Image.asset('assets/brand/heart.png', width: 28),
                 ],
               ),
             ),

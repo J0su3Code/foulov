@@ -359,7 +359,7 @@ class _LockScreenState extends State<_LockScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       const Spacer(),
-                      const Center(child: EntwinedHeart(size: 170)),
+                      const Center(child: BeatingHeart(size: 54)),
                       const SizedBox(height: 18),
                       Text(
                         'Votre bulle est fermée à clé',

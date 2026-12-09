@@ -5,13 +5,19 @@ import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../src/rust/api/chat.dart';
+import '../space/widgets.dart' show monthsLong;
 import 'chat_service.dart';
 import 'video_proxy.dart';
 
 /// Ouvre une photo (visionneuse avec zoom) ou une vidéo (lecteur) en plein écran.
 void openMediaViewer(BuildContext context, ChatService service, ChatMessage m) {
+  final who = m.fromMe ? 'Toi' : service.partnerLabel;
   if (m.media!.kind == 2) {
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => VideoViewer(m: m)));
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => VideoViewer(m: m, who: who),
+      ),
+    );
     return;
   }
   Navigator.of(context).push(
@@ -21,7 +27,7 @@ void openMediaViewer(BuildContext context, ChatService service, ChatMessage m) {
       transitionDuration: const Duration(milliseconds: 260),
       pageBuilder: (_, a, _) => FadeTransition(
         opacity: a,
-        child: PhotoViewer(m: m, service: service),
+        child: PhotoViewer(m: m, service: service, who: who),
       ),
     ),
   );
@@ -30,10 +36,13 @@ void openMediaViewer(BuildContext context, ChatService service, ChatMessage m) {
 /// Plein écran : la photo occupe tout l'écran (proportions gardées), zoom au pincement jusqu'à ×5,
 /// fermeture par glissement vers le bas ou par le bouton.
 class PhotoViewer extends StatefulWidget {
-  const PhotoViewer({super.key, required this.m, required this.service});
+  const PhotoViewer({super.key, required this.m, required this.service, this.who = ''});
 
   final ChatMessage m;
   final ChatService service;
+
+  /// Qui l'a envoyée (« Toi » ou le prénom), affiché en haut comme sur WhatsApp.
+  final String who;
 
   @override
   State<PhotoViewer> createState() => PhotoViewerState();
@@ -42,6 +51,9 @@ class PhotoViewer extends StatefulWidget {
 class PhotoViewerState extends State<PhotoViewer> {
   // Chargée une seule fois : la visionneuse ne redéchiffre pas la photo à chaque reconstruction.
   late final Future<Uint8List?> _photo = widget.service.photo(widget.m.id);
+
+  /// Barre du haut et légende : un toucher les cache pour voir la photo seule.
+  bool _chrome = true;
 
   @override
   Widget build(BuildContext context) {
@@ -60,13 +72,17 @@ class PhotoViewerState extends State<PhotoViewer> {
               key: ValueKey('v-${m.id}'),
               direction: DismissDirection.down,
               onDismissed: (_) => Navigator.of(context).pop(),
-              child: InteractiveViewer(
-                maxScale: 5,
-                child: Hero(
-                  tag: 'photo-${m.id}',
-                  child: FutureBuilder<Uint8List?>(
-                    future: _photo,
-                    builder: (context, snap) => fill(snap.data ?? m.media!.thumb),
+              // Un toucher simple masque ou montre la barre ; le pincement zoome toujours.
+              child: GestureDetector(
+                onTap: () => setState(() => _chrome = !_chrome),
+                child: InteractiveViewer(
+                  maxScale: 5,
+                  child: Hero(
+                    tag: 'photo-${m.id}',
+                    child: FutureBuilder<Uint8List?>(
+                      future: _photo,
+                      builder: (context, snap) => fill(snap.data ?? m.media!.thumb),
+                    ),
                   ),
                 ),
               ),
@@ -75,18 +91,10 @@ class PhotoViewerState extends State<PhotoViewer> {
           Positioned(
             top: 0,
             left: 0,
-            child: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(4),
-                child: IconButton(
-                  icon: const Icon(Icons.close_rounded, color: Colors.white),
-                  tooltip: 'Fermer',
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-              ),
-            ),
+            right: 0,
+            child: ViewerBar(visible: _chrome, who: widget.who, sentAt: m.sentAt.toInt()),
           ),
-          if (m.body.isNotEmpty)
+          if (m.body.isNotEmpty && _chrome)
             Positioned(
               left: 0,
               right: 0,
@@ -117,9 +125,10 @@ String formatDuration(int ms) {
 /// Lecteur plein écran. La vidéo est lue depuis le serveur local qui la déchiffre à la volée :
 /// elle n'est jamais écrite en clair sur le téléphone.
 class VideoViewer extends StatefulWidget {
-  const VideoViewer({super.key, required this.m});
+  const VideoViewer({super.key, required this.m, this.who = ''});
 
   final ChatMessage m;
+  final String who;
 
   @override
   State<VideoViewer> createState() => VideoViewerState();
@@ -212,13 +221,8 @@ class VideoViewerState extends State<VideoViewer> {
                     Positioned(
                       top: 0,
                       left: 0,
-                      child: SafeArea(
-                        child: IconButton(
-                          icon: const Icon(Icons.close_rounded, color: Colors.white),
-                          tooltip: 'Fermer',
-                          onPressed: () => Navigator.of(context).pop(),
-                        ),
-                      ),
+                      right: 0,
+                      child: ViewerBar(visible: true, who: widget.who, sentAt: widget.m.sentAt.toInt()),
                     ),
                     if (ready) ...[
                       Center(
@@ -250,7 +254,7 @@ class VideoViewerState extends State<VideoViewer> {
                               c,
                               allowScrubbing: true,
                               colors: VideoProgressColors(
-                                playedColor: Theme.of(context).colorScheme.secondary,
+                                playedColor: Colors.white,
                                 bufferedColor: Colors.white38,
                                 backgroundColor: Colors.white12,
                               ),
@@ -282,4 +286,77 @@ class VideoViewerState extends State<VideoViewer> {
       ),
     );
   }
+}
+
+/// Barre du haut des visionneuses, comme WhatsApp : retour, qui l'a envoyée, et quand.
+class ViewerBar extends StatelessWidget {
+  const ViewerBar({super.key, required this.visible, required this.who, required this.sentAt});
+
+  final bool visible;
+  final String who;
+  final int sentAt;
+
+  static String when(int ms) {
+    final d = DateTime.fromMillisecondsSinceEpoch(ms);
+    final now = DateTime.now();
+    final days = DateTime(now.year, now.month, now.day).difference(DateTime(d.year, d.month, d.day)).inDays;
+    final hm = '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+    final day = switch (days) {
+      0 => 'Aujourd\'hui',
+      1 => 'Hier',
+      _ => '${d.day} ${monthsLong[d.month - 1]}${d.year == now.year ? '' : ' ${d.year}'}',
+    };
+    return '$day, $hm';
+  }
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    ignoring: !visible,
+    child: AnimatedOpacity(
+      opacity: visible ? 1 : 0,
+      duration: const Duration(milliseconds: 180),
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0x99000000), Color(0x00000000)],
+          ),
+        ),
+        child: SafeArea(
+          bottom: false,
+          child: SizedBox(
+            height: 60,
+            child: Row(
+              children: [
+                const SizedBox(width: 4),
+                IconButton(
+                  icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+                  tooltip: 'Retour',
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (who.isNotEmpty)
+                        Text(
+                          who,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w600),
+                        ),
+                      Text(when(sentAt), style: const TextStyle(color: Colors.white70, fontSize: 13)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }

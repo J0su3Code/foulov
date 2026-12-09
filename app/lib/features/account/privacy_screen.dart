@@ -94,11 +94,7 @@ class _Hero extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(18),
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(22),
-      gradient: LinearGradient(colors: [context.love.soft, context.cs.surfaceContainer]),
-      border: Border.all(color: context.cs.outline),
-    ),
+    decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), color: context.love.surface2),
     child: Row(
       children: [
         Icon(Icons.shield_moon_outlined, size: 40, color: context.cs.primary),

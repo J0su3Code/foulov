@@ -29,10 +29,14 @@ abstract final class BubbleColors {
     ('Améthyste', Color(0xFF8E2DE2), Color(0xFF4A00E0)),
     ('Océan', Color(0xFF00B4DB), Color(0xFF0083B0)),
     ('Or rose', Color(0xFFE6B5A6), Color(0xFFB76E79)),
+    ('FouLove', Color(0xFFE0123A), Color(0xFFC20E31)),
   ];
 
+  /// Couleur par défaut : le rouge FouLove.
+  static const fouLove = 16;
+
   static (Color, Color) of(int? i) {
-    final c = all[(i ?? 0).clamp(0, all.length - 1)];
+    final c = all[(i ?? fouLove).clamp(0, all.length - 1)];
     return (c.$2, c.$3);
   }
 }
@@ -100,7 +104,16 @@ abstract final class Wallpapers {
       [Color(0xFFDDE3FF), Color(0xFFE9DDFF), Color(0xFFD5E0FA), Color(0xFFF0E4FF)],
       [Color(0xFF0A0E26), Color(0xFF1A1440), Color(0xFF050818), Color(0xFF241A4A)],
     ),
+    // Le fond de l'app, uni (par défaut) : blanc le jour, presque noir la nuit, comme Messenger ou iMessage.
+    (
+      'Clarté',
+      [Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0xFFFFFFFF)],
+      [Color(0xFF0B0B0C), Color(0xFF0B0B0C), Color(0xFF0B0B0C), Color(0xFF0B0B0C)],
+    ),
   ];
+
+  /// Fond par défaut : uni, celui de l'app.
+  static const clarte = 12;
 
   static List<Color> colors(int i, bool night) {
     final w = all[i.clamp(0, all.length - 1)];
@@ -146,6 +159,18 @@ class ChatTheme {
     ChatTheme('Lagon', wallpaper: 4, pattern: 4, color: 14, style: 1, opacity: 8),
     ChatTheme('Cerisier', wallpaper: 9, pattern: 5, color: 1, style: 2, opacity: 10, shape: 1),
     ChatTheme('Classique', wallpaper: 6, pattern: 0, color: 9, style: 3, shape: 1),
+    // Le thème de l'app (par défaut) : fond uni, bulles rouges unies. Ajouté à la fin (l'index voyage), montré en premier.
+    ChatTheme('FouLove', wallpaper: Wallpapers.clarte, pattern: 0, color: BubbleColors.fouLove, style: 1, shape: 1),
+  ];
+
+  /// Index du thème par défaut.
+  static const fouLove = 8;
+
+  /// Ordre d'affichage : le thème FouLove d'abord, puis les autres.
+  static List<int> get order => [
+    fouLove,
+    for (var i = 0; i < all.length; i++)
+      if (i != fouLove) i,
   ];
 }
 
@@ -166,6 +191,7 @@ class BubbleLook extends InheritedWidget {
     required this.theirs,
     this.style = 0,
     this.textScale = 1,
+    this.plain = false,
     required super.child,
   });
 
@@ -176,6 +202,7 @@ class BubbleLook extends InheritedWidget {
     theirs: s.partnerColor == null ? null : BubbleColors.of(s.partnerColor).$1,
     style: s.bubbleStyle,
     textScale: const [.9, 1.0, 1.15][s.textSize],
+    plain: s.wallpaper == '${Wallpapers.clarte}',
     child: child,
   );
 
@@ -184,13 +211,23 @@ class BubbleLook extends InheritedWidget {
   final Color? theirs;
   final double textScale;
 
+  /// Fond uni de l'app : ses bulles sont grises, sans contour ni ombre.
+  final bool plain;
+
   static BubbleLook of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<BubbleLook>() ??
-      const BubbleLook(shape: 2, mine: (Color(0xFFE8417A), Color(0xFFC2185B)), theirs: null, child: SizedBox());
+      const BubbleLook(
+        shape: 1,
+        style: 1,
+        mine: (Color(0xFFE0123A), Color(0xFFC20E31)),
+        theirs: null,
+        plain: true,
+        child: SizedBox(),
+      );
 
   Radius get radius => Radius.circular(switch (shape) {
     0 => 8,
-    1 => 16,
+    1 => 18,
     _ => 22,
   });
 
@@ -241,14 +278,14 @@ class BubbleLook extends InheritedWidget {
         ),
       };
     }
-    final base = context.love.theirBubble;
+    // Sur le fond uni : gris, à plat. Sur un fond coloré ou une photo : blanc (gris foncé la nuit), une ombre à peine.
+    final base = plain ? context.love.theirBubble : (night ? const Color(0xFF232326) : Colors.white);
     return BoxDecoration(
       borderRadius: radius,
       color: theirs == null ? base : Color.lerp(base, theirs, night ? .22 : .12),
-      border: Border.all(color: context.cs.outline.withValues(alpha: night ? .6 : 1)),
-      boxShadow: night
+      boxShadow: plain || night
           ? null
-          : [BoxShadow(color: Colors.black.withValues(alpha: .05), blurRadius: 4, offset: const Offset(0, 1))],
+          : [BoxShadow(color: Colors.black.withValues(alpha: .08), blurRadius: 2, offset: const Offset(0, 1))],
     );
   }
 
@@ -258,7 +295,8 @@ class BubbleLook extends InheritedWidget {
       old.mine != mine ||
       old.theirs != theirs ||
       old.style != style ||
-      old.textScale != textScale;
+      old.textScale != textScale ||
+      old.plain != plain;
 }
 
 // =====================================================================================================================

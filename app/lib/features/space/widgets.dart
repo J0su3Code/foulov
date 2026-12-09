@@ -145,7 +145,8 @@ class PictureView extends StatelessWidget {
 
 // ===================================================================== photo du couple
 
-/// La photo à deux, ronde ; un anneau dégradé l'entoure quand un instant attend d'être vu.
+/// La photo à deux, ronde ; un anneau rouge l'entoure quand un instant attend d'être vu (comme les statuts WhatsApp).
+/// Sans photo : le cœur FouLove sur un rond gris.
 class CoupleAvatar extends StatelessWidget {
   const CoupleAvatar({super.key, required this.space, this.size = 78, this.ring = false, this.onTap});
 
@@ -157,41 +158,34 @@ class CoupleAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = context.cs;
-    final gap = size > 50 ? 3.0 : 2.0;
+    final gap = size > 50 ? 2.5 : 2.0;
     final photo = ClipOval(
       child: SizedBox.square(
         dimension: size,
         child: PictureView(
           space: space,
           picture: space.avatar,
-          fallback: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [cs.secondary, cs.primary],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-            ),
-            child: Center(
-              child: Icon(Icons.favorite_rounded, color: Colors.white, size: size * .42),
+          fallback: ColoredBox(
+            color: context.love.surface2,
+            child: Padding(
+              padding: EdgeInsets.all(size * .26),
+              child: Image.asset('assets/brand/heart.png', filterQuality: FilterQuality.medium),
             ),
           ),
         ),
       ),
     );
-    final framed = Container(
-      padding: EdgeInsets.all(gap),
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: ring ? context.love.ring(cs) : null,
-        color: ring ? null : cs.surface,
-      ),
-      child: Container(
-        padding: EdgeInsets.all(gap),
-        decoration: BoxDecoration(shape: BoxShape.circle, color: cs.surface),
-        child: photo,
-      ),
-    );
+    final framed = !ring
+        ? photo
+        : Container(
+            padding: EdgeInsets.all(gap),
+            decoration: BoxDecoration(shape: BoxShape.circle, color: cs.primary),
+            child: Container(
+              padding: EdgeInsets.all(gap),
+              decoration: BoxDecoration(shape: BoxShape.circle, color: cs.surface),
+              child: photo,
+            ),
+          );
     return Semantics(
       button: onTap != null,
       label: ring ? 'Photo du couple, un instant à voir' : 'Photo du couple',
@@ -202,6 +196,7 @@ class CoupleAvatar extends StatelessWidget {
 
 // ===================================================================== petits éléments
 
+/// Petite pastille d'information (« Ensemble depuis 1 234 jours »).
 class LoveChip extends StatelessWidget {
   const LoveChip({super.key, required this.label, this.icon, this.muted = false, this.onTap});
 
@@ -212,22 +207,29 @@ class LoveChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = muted ? context.cs.onSurfaceVariant : context.cs.primary;
+    final cs = context.cs;
     return Material(
-      color: muted ? context.love.surface2 : context.love.soft,
+      color: context.love.surface2,
       shape: const StadiumBorder(),
       child: InkWell(
         customBorder: const StadiumBorder(),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (icon != null) ...[Icon(icon, size: 15, color: fg), const SizedBox(width: 5)],
+              if (icon != null) ...[
+                Icon(icon, size: 15, color: muted ? cs.onSurfaceVariant : cs.primary),
+                const SizedBox(width: 6),
+              ],
               Text(
                 label,
-                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: fg),
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: muted ? cs.onSurfaceVariant : cs.onSurface,
+                ),
               ),
             ],
           ),
@@ -237,6 +239,7 @@ class LoveChip extends StatelessWidget {
   }
 }
 
+/// Titre de groupe, en minuscules et en gris, comme dans les réglages d'Android.
 class SectionLabel extends StatelessWidget {
   const SectionLabel(this.text, {super.key, this.trailing});
 
@@ -245,18 +248,13 @@ class SectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(4, 22, 4, 10),
+    padding: const EdgeInsets.fromLTRB(4, 24, 4, 8),
     child: Row(
       children: [
         Expanded(
           child: Text(
-            text.toUpperCase(),
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.1,
-              color: context.cs.onSurfaceVariant,
-            ),
+            text,
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: context.cs.onSurfaceVariant),
           ),
         ),
         ?trailing,
@@ -265,9 +263,9 @@ class SectionLabel extends StatelessWidget {
   );
 }
 
-/// Carte arrondie, cliquable.
+/// Bloc gris aux coins arrondis, sans bordure ; cliquable.
 class LoveCard extends StatelessWidget {
-  const LoveCard({super.key, required this.child, this.onTap, this.padding = const EdgeInsets.all(14), this.color});
+  const LoveCard({super.key, required this.child, this.onTap, this.padding = const EdgeInsets.all(16), this.color});
 
   final Widget child;
   final VoidCallback? onTap;
@@ -276,11 +274,8 @@ class LoveCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: color ?? context.cs.surfaceContainer,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(20),
-      side: BorderSide(color: context.cs.outline),
-    ),
+    color: color ?? context.love.surface2,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
     clipBehavior: Clip.antiAlias,
     child: InkWell(
       onTap: onTap,
@@ -289,21 +284,22 @@ class LoveCard extends StatelessWidget {
   );
 }
 
-/// Petite tuile carrée à fond dégradé avec une icône.
+/// Icône dans un carré arrondi neutre (rouge seulement si `accent`).
 class GlowIcon extends StatelessWidget {
-  const GlowIcon(this.icon, {super.key, this.size = 44});
+  const GlowIcon(this.icon, {super.key, this.size = 40, this.accent = false});
 
   final IconData icon;
   final double size;
+  final bool accent;
 
   @override
   Widget build(BuildContext context) => Container(
     width: size,
     height: size,
     decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(size * .32),
-      gradient: LinearGradient(colors: [context.love.gold, context.cs.secondary]),
+      borderRadius: BorderRadius.circular(size * .3),
+      color: accent ? context.love.soft : context.love.pressed,
     ),
-    child: Icon(icon, color: Colors.white, size: size * .5),
+    child: Icon(icon, color: accent ? context.cs.primary : context.cs.onSurface, size: size * .5),
   );
 }
