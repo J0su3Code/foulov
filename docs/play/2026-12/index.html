@@ -1,0 +1,123 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FouLove : mettre à jour la fiche Google Play</title><style>
+@font-face{font-family:D;src:url("../../../app/assets/fonts/InterDisplay-Bold.ttf");font-weight:700}
+@font-face{font-family:T;src:url("../../../app/assets/fonts/Inter-Regular.ttf");font-weight:400}
+@font-face{font-family:T;src:url("../../../app/assets/fonts/Inter-SemiBold.ttf");font-weight:600}
+:root{--bg:#fff;--soft:#F4F4F5;--line:#E4E4E7;--ink:#0E0E10;--mut:#66666E;--red:#E0123A;--ok:#1E7F4F}
+@media (prefers-color-scheme:dark){:root{--bg:#0B0B0C;--soft:#17171A;--line:#2A2A30;--ink:#F4F4F5;--mut:#9E9EA6;--red:#FF2D55;--ok:#5FD39A}}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 T}
+main{max-width:880px;margin:0 auto;padding:48px 22px 90px}
+h1{font:700 44px/1.08 D;letter-spacing:-1.2px;margin:0 0 12px} h1 em{font-style:normal;color:var(--red)}
+h2{font:700 26px/1.2 D;letter-spacing:-.5px;margin:0 0 6px;display:flex;gap:12px;align-items:center}
+.n{flex:none;width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--bg);font:600 16px/34px T;text-align:center}
+.lead{color:var(--mut);font-size:19px;margin:0 0 28px}
+section{border-top:1px solid var(--line);padding:30px 0}
+.alert{background:var(--soft);border-left:4px solid var(--red);padding:18px 20px;border-radius:12px;margin:0 0 10px}
+.alert b{color:var(--red)}
+ol,ul{padding-left:22px} li{margin:6px 0} .mut{color:var(--mut)}
+.path{display:inline-block;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:2px 9px;font-weight:600;white-space:nowrap}
+.btn{display:inline-block;background:var(--red);color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:999px;margin:8px 0}
+.copy{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:14px 0}
+.bar{display:flex;justify-content:space-between;align-items:center;background:var(--soft);padding:8px 10px 8px 14px;font-size:14px;color:var(--mut)}
+.bar button{font:600 14px T;border:0;background:var(--ink);color:var(--bg);border-radius:999px;padding:7px 16px;cursor:pointer}
+pre{margin:0;padding:14px;white-space:pre-wrap;font:15px/1.5 T;max-height:340px;overflow:auto}
+.assets{display:grid;grid-template-columns:1fr 2fr;gap:16px;align-items:start;margin:14px 0}
+.assets img{width:100%;border:1px solid var(--line);border-radius:14px;display:block}
+.caps{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}
+figure{margin:0} figure img{width:100%;border-radius:10px;border:1px solid var(--line);display:block}
+figcaption{font-size:13px;color:var(--mut);margin-top:6px}
+.file{font:600 14px T;background:var(--soft);padding:2px 7px;border-radius:6px}
+.check li{list-style:none;margin-left:-22px} .check li::before{content:"☐  ";color:var(--mut)}
+@media (max-width:640px){.caps{grid-template-columns:repeat(2,1fr)} .assets{grid-template-columns:1fr}}
+</style></head><body><main>
+<h1>Mettre à jour la <em>fiche Google Play</em></h1>
+<p class="lead">Nouvelle icône, image de présentation, 8 captures et description. Suis les étapes dans l'ordre. Tous les fichiers sont dans le dossier <span class="file">docs/play/2026-12</span>.</p>
+
+<div class="alert"><b>Enregistre, mais n'envoie pas encore pour examen.</b><br>
+La version 6 et ta demande d'accès à la production sont en cours d'examen. D'après l'aide de Google, envoyer de nouvelles modifications pendant un examen peut <b>remettre l'app en fin de file</b>, et le délai repart du dernier envoi.
+Tu prépares tout maintenant, tu cliques sur <span class="path">Enregistrer</span>, et tu n'envoies que lorsque la version 6 est validée (étape 6).</div>
+
+<section><h2><span class="n">1</span>Ouvrir la fiche</h2>
+<a class="btn" href="https://play.google.com/console" target="_blank">Ouvrir la Play Console</a>
+<ol><li>Choisis l'app <b>FouLove</b>.</li>
+<li>Dans le menu de gauche : <span class="path">Développer l'audience</span> › <span class="path">Présence sur le Store</span> › <span class="path">Fiche principale du Store</span>.
+<br><span class="mut">Si les noms diffèrent un peu, tape « Fiche principale » dans la barre de recherche en haut de la console.</span></li></ol></section>
+
+<section><h2><span class="n">2</span>Les textes</h2>
+<ul><li><b>Nom de l'application</b> : ne change rien (« FouLove »).</li>
+<li><b>Brève description</b> : ne change rien. Pour vérifier, elle doit être exactement :</li></ul>
+<div class="copy"><div class="bar"><span>Brève description (80 max) · 77 caractères</span><button onclick="cp('short',this)">Copier</button></div><pre id="short">La messagerie privée du couple, chiffrée de bout en bout. Rien que vous deux.</pre></div>
+<ul><li><b>Description complète</b> : efface tout le texte actuel (il parle encore de « 8 thèmes, 4 styles et 16 couleurs »), puis colle :</li></ul>
+<div class="copy"><div class="bar"><span>Description complète (4 000 max) · 1920 caractères</span><button onclick="cp('desc',this)">Copier</button></div><pre id="desc">FouLove, c&#x27;est votre bulle à deux : un espace rien qu&#x27;à vous, où chaque mot, chaque photo et chaque souvenir reste entre vous. Tout est chiffré sur votre téléphone, et seul celui de votre amour peut le lire. Pas même nous.
+
+💬 MESSAGES — rien que vous deux
+Mots doux, photos, vidéos, vocaux, stickers, réactions et réponses, photos à vue unique. Une conversation qui vous ressemble : 14 thèmes prêts à l&#x27;emploi, des fonds en dégradé ou en couleur unie, 9 motifs, votre propre photo, et 17 couleurs de bulles, en uni ou en dégradé. Le mode sombre suit votre téléphone.
+
+💞 NOUS — votre profil de couple
+Une photo à deux, une couverture, votre phrase, vos jours ensemble. Racontez votre rencontre, retrouvez l&#x27;anniversaire de chacun et célébrez vos étapes, de votre première semaine à vos 50 ans.
+
+✨ INSTANTS — un moment de votre journée
+Une photo, une vidéo ou un mot, visible 24 heures, pour vous deux seulement.
+
+📸 SOUVENIRS — tout ce que vous partagez, rangé
+Vos photos et vidéos mois par mois, vos vocaux, et vos albums à deux. Ajoutez-y des photos de votre téléphone, sans les envoyer dans la conversation.
+
+💌 LETTRES — les mots qui comptent
+Des lettres mises en page comme sur papier : choisissez le papier, l&#x27;écriture et l&#x27;encre, et mettez en gras, en italique ou soulignez. Et des capsules qui ne s&#x27;ouvrent qu&#x27;au jour choisi.
+
+🔒 UNE VRAIE CONFIDENTIALITÉ
+• Chiffrement de bout en bout (protocole Signal, avec protection post-quantique)
+• Aucune publicité, aucun traceur, aucune revente de données
+• Invitation à distance : vos téléphones se vérifient tout seuls
+• Code FouLove, même si votre téléphone n&#x27;a pas de verrouillage
+• Sauvegarde chiffrée avec une phrase de 24 mots, ou récupération depuis le téléphone de votre amour
+• Code public : chacun peut vérifier nos promesses
+
+FouLove ne demande ni votre numéro de téléphone, ni votre carnet d&#x27;adresses. Vous vous connectez avec Google ou un code reçu par e-mail.</pre></div>
+</section>
+
+<section><h2><span class="n">3</span>Icône et image de présentation</h2>
+<p>Plus bas sur la même page, partie <b>Éléments graphiques</b>. Pour chacun : survole l'image actuelle, supprime-la (corbeille), puis dépose le nouveau fichier.</p>
+<div class="assets"><figure><img src="icone-512.png" alt=""><figcaption><b>Icône de l'application</b><br><span class="file">icone-512.png</span><br>512 × 512, identique à l'icône du téléphone.</figcaption></figure>
+<figure><img src="image-presentation-1024x500.png" alt=""><figcaption><b>Image de présentation</b><br><span class="file">image-presentation-1024x500.png</span><br>1024 × 500.</figcaption></figure></div></section>
+
+<section><h2><span class="n">4</span>Les 8 captures d'écran</h2>
+<p>Partie <b>Captures d'écran du téléphone</b> :</p>
+<ol><li>Supprime les <b>7 anciennes</b> (design rose).</li>
+<li>Dépose les 8 fichiers du dossier <span class="file">captures</span> : <span class="file">1.png</span> à <span class="file">8.png</span>.</li>
+<li>Vérifie l'ordre ci-dessous (glisse-déposer pour réordonner) : la 1<sup>re</sup> est la plus vue.</li>
+<li>S'il y a des captures « Tablette 7 pouces » ou « 10 pouces » de l'ancien design, supprime-les aussi.</li></ol>
+<div class="caps"><figure><img src="captures/1.png" alt=""><figcaption><b>1.</b> Rien que vous deux</figcaption></figure><figure><img src="captures/2.png" alt=""><figcaption><b>2.</b> Votre bulle à deux</figcaption></figure><figure><img src="captures/3.png" alt=""><figcaption><b>3.</b> Votre style</figcaption></figure><figure><img src="captures/4.png" alt=""><figcaption><b>4.</b> Tous vos souvenirs</figcaption></figure><figure><img src="captures/5.png" alt=""><figcaption><b>5.</b> Les mots qui comptent</figcaption></figure><figure><img src="captures/6.png" alt=""><figcaption><b>6.</b> Votre histoire</figcaption></figure><figure><img src="captures/7.png" alt=""><figcaption><b>7.</b> Le jour comme la nuit</figcaption></figure><figure><img src="captures/8.png" alt=""><figcaption><b>8.</b> Pas même nous</figcaption></figure></div>
+<p class="mut">Faites sur le compte démo Inès et Sami. Format exigé par Play : 1080 × 1920 (9:16), sans transparence.</p></section>
+
+<section><h2><span class="n">5</span>Enregistrer</h2>
+<ol><li>En bas de la page : <span class="path">Enregistrer</span>. <b>Pas</b> « Envoyer pour examen ».</li>
+<li>Va dans <span class="path">Vue d'ensemble de la publication</span> (menu de gauche). Tes changements de fiche apparaissent dans <b>« Modifications non envoyées pour examen »</b>. Laisse-les là.</li>
+<li>Si un bouton <span class="path">Enregistrer pour plus tard</span> apparaît sur ce groupe, tu peux l'utiliser : ça les met de côté proprement.</li></ol></section>
+
+<section><h2><span class="n">6</span>Quand la version 6 est validée</h2>
+<ol><li>Tu reçois un e-mail de Google, ou tu vois l'état « Publiée » dans <span class="path">Vue d'ensemble de la publication</span>.</li>
+<li>Reviens sur cette page : clique sur <span class="path">Envoyer les modifications pour examen</span>.</li>
+<li>Une fois la fiche validée, la nouvelle icône et les captures apparaissent sur Play (cela peut prendre quelques heures de plus pour s'afficher partout).</li></ol></section>
+
+<section><h2><span class="n">7</span>Pour la sortie en production</h2>
+<p>Quand l'accès à la production est accordé et que tu crées la version de production, colle ces notes dans « Notes de version », langue <b>fr-FR</b> :</p>
+<div class="copy"><div class="bar"><span>Notes de version (500 max) · 488 caractères</span><button onclick="cp('notes',this)">Copier</button></div><pre id="notes">FouLove fait peau neuve !
+• Nouveau design, plus clair, et votre profil de couple dès l&#x27;ouverture
+• Fonds de discussion : dégradés, couleurs unies et motifs, bulles aux couleurs vives
+• Lettres : papier, écriture, encre, gras, italique et souligné
+• Souvenirs : ajoutez vos photos dans un album, puis faites-les défiler
+• Le logo se dessine au démarrage
+• Le retour du téléphone ne ferme plus l&#x27;app par erreur
+• Notifications plus fiables après une coupure de réseau
+• Petites corrections</pre></div>
+</section>
+
+<section><h2>Liste de vérification</h2><ul class="check">
+<li>Description complète remplacée (elle commence par « FouLove, c'est votre bulle à deux »)</li>
+<li>Icône : le ruban rouge sur fond blanc</li><li>Image de présentation : « Rien que vous deux. »</li>
+<li>8 captures, dans l'ordre, et plus aucune ancienne capture rose</li>
+<li>« Enregistrer » cliqué, rien envoyé pour examen tant que la version 6 n'est pas validée</li></ul></section>
+</main><script>
+function cp(id,b){navigator.clipboard.writeText(document.getElementById(id).innerText).then(()=>{b.textContent='Copié ✓';setTimeout(()=>b.textContent='Copier',1800)})}
+</script></body></html>

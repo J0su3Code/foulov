@@ -18,8 +18,8 @@ DateTime _days(DateTime s, int n) => DateTime(s.year, s.month, s.day + n);
 DateTime _months(DateTime s, int n) => DateTime(s.year, s.month + n, s.day);
 
 final milestones = <Milestone>[
-  Milestone('1 semaine', '💕', (s) => _days(s, 7)),
-  Milestone('1 mois', '🌹', (s) => _months(s, 1)),
+  Milestone('1\u00a0semaine', '💕', (s) => _days(s, 7)),
+  Milestone('1\u00a0mois', '🌹', (s) => _months(s, 1)),
   Milestone('100\u00a0jours', '💯', (s) => _days(s, 100)),
   Milestone('6 mois', '💞', (s) => _months(s, 6)),
   Milestone('1 an', '🎉', (s) => _months(s, 12)),

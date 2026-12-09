@@ -266,6 +266,17 @@
 - (9 déc., soir) **Fiche Play à refaire** pour la nouvelle app (1.0.0+6 en examen, accès production demandé le matin) :
   icône 512 (nouveau logo), image de présentation 1024×500, captures (compte démo, sans rien envoyer), description.
   Guide pas à pas dans le navigateur pour remplir la console. Ne pas oublier les détails.
+  Fait (`docs/play/2026-12/`) : `icone-512.png` (= `app/assets/icon/full.png`), `image-presentation-1024x500.png`,
+  8 captures 1080×1920 (conversation, Nous, thèmes, souvenirs, lettre, histoire, nuit, serveur) sur le compte démo
+  (Pixel_7a, rien envoyé ; mode démo d'Android ; l'émulateur sans DNS affichait « connexion… », remplacé sur les 2
+  captures de conversation par « en ligne », même police, taille et gris que l'app), `description.txt` (14 thèmes,
+  17 couleurs, 9 motifs vérifiés dans le code), guide `index.html` (textes à copier, ordre, quand envoyer).
+  **Conseil donné** : enregistrer dans la console sans envoyer pour examen tant que la 1.0.0+6 et l'accès production
+  sont en examen (aide Google : un nouvel envoi peut renvoyer l'app en fin de file). `docs/GOOGLE-PLAY.md` corrigé
+  (captures 1080×1920, pas 1080×2400 que Play refuse).
+  Corrigés en route (partiront en 1.0.0+7) : milliers « 1 395 » (l'espace fine U+202F ne se voyait pas,
+  `widgets.dart` `frNumber`), « en ligne » de l'aperçu du thème en gris comme la conversation
+  (`personalize_screen.dart`), espaces insécables « 1 semaine », « 1 mois » (`story_screen.dart`).
 - Vérifier sur un vrai téléphone la réception d'un sticker et d'une modification (testé seulement côté envoi).
 - Une fois vu : en-tête « hors ligne » après démarrage à froid de l'émulateur, réglé par une relance de l'app. Cause non cherchée.
 

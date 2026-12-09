@@ -64,9 +64,14 @@ Tout est prêt à copier-coller dans la [Play Console](https://play.google.com/c
 
 | Élément | Fichier |
 |---|---|
-| Icône 512 × 512 | `docs/play/icon-512.png` |
-| Image de présentation 1 024 × 500 | `docs/play/feature-graphic.png` |
-| Captures d'écran téléphone (2 à 8, 1 080 × 2 400) | `docs/play/captures/` — à faire avec un compte de démonstration (pas avec vos vraies photos) |
+| Icône 512 × 512 (PNG 32 bits) | `docs/play/2026-12/icone-512.png` (= icône du téléphone) |
+| Image de présentation 1 024 × 500 (sans transparence) | `docs/play/2026-12/image-presentation-1024x500.png` |
+| Captures d'écran téléphone (2 à 8, **1 080 × 1 920**, 9:16, sans transparence) | `docs/play/2026-12/captures/` — compte de démonstration seulement. Play refuse un côté long plus de 2× le court : pas de capture brute 1 080 × 2 400. |
+
+Guide pas à pas de la mise à jour de décembre 2026 (textes à copier, ordre des captures) : `docs/play/2026-12/index.html`.
+Les anciens visuels (design rose, novembre) restent dans `docs/play/` pour mémoire.
+Fabrication des captures : émulateur Pixel_7a (compte démo) avec le mode démo d'Android (heure 9:41, notifications
+masquées), puis mise en page HTML rendue par Chrome sans interface (1080 × 1920).
 
 ## 4. Sécurité des données (questionnaire)
 
