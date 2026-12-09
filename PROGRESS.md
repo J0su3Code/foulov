@@ -170,6 +170,25 @@
       `**` y restent visibles), colonne `letters.style` (migration), `send_styled_letter`, filtre `clean_style`
       (style étrange ignoré), sauvegarde (champ 9) et renvoi des lettres. Test `lettre_mise_en_forme`.
     - Testé : lecture et atelier sur le compte démo, frappe + gras sur Pixel 8 ; rien envoyé.
+  - ✅ 5 fait : **fonds, motifs, couleurs et bulles refaits sur WhatsApp et Telegram** (fini les dessins « faits main ») :
+    - Dégradés : le **vrai calcul de Telegram** (4 couleurs, poids (0,9 − distance)⁴, léger tourbillon) dans un
+      shader `app/shaders/gradient.frag`, avec les **palettes de Telegram** (Cashmere, Wewak, Amethyst, Ice…). Le
+      dégradé glisse d'un cran (animé) à chaque message envoyé, comme Telegram. Grain d'un demi-niveau contre les bandes.
+    - Couleurs unies douces comme WhatsApp (Sable = le beige de WhatsApp, Lin, Sauge, Brume…).
+    - Motifs : de **vraies icônes au trait** (police Material), semées sans alignement (échantillonnage de Poisson sur
+      une tuile qui se raccorde), tournées, tailles variées : Quotidien, Amour, Pour toujours, Voyage, Nature, Nuit,
+      Musique, Fête, Pois (trame régulière). Le jour, teinte plus sombre du fond (formule de Telegram) ; la nuit sur
+      un dégradé, fond noir et motif qui laisse voir le dégradé (comme Telegram).
+    - Bulles : 17 couleurs franches lisibles en blanc, en grille comme « Couleur de la discussion » de WhatsApp ;
+      styles **Uni / Dégradé** seulement (dégradé discret d'une même teinte, plus de halo) ; « Verre » et « Contour »
+      retirés (affichés unis s'ils étaient choisis).
+    - Thèmes retouchés + 5 nouveaux (Prairie, Améthyste, Océan, Miel, Pierre) ; « Classique » = WhatsApp (sable,
+      gribouillis, vert). Page « Fond d'écran » : Par défaut · Votre photo, puis Dégradés, puis Couleurs unies, coche
+      sur le choisi, motif actuel montré sur chaque fond.
+    - Index partagés gardés (on n'a fait que retoucher teintes et noms, et ajouter à la fin) : une ancienne version
+      affiche un fond inconnu en uni et un motif inconnu sans motif. Fichiers : `chat/bubble_look.dart`,
+      `chat/wallpaper_painter.dart` (nouveau), `space/personalize_screen.dart`, `main.dart` (chargement du shader).
+    - Vu sur le compte démo (jour et nuit) et Pixel 8 (défilement fluide de la grille) ; aucun thème appliqué.
 - Refonte de l'app sur `refonte-app` : à valider par l'utilisateur, puis 1.0.0+6. Pas encore revus en détail :
   personnalisation (cartes de thèmes encore en dégradé, c'est voulu : ce sont des thèmes au choix), visionneuse
   d'instants, création d'instant, écrans d'appairage (besoin d'un compte neuf), verrou, phrase de 24 mots.

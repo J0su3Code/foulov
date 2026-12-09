@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -10,6 +12,7 @@ import 'core/secure_session_storage.dart';
 import 'features/account/account_service.dart';
 import 'features/auth/auth_service.dart';
 import 'features/auth/login_screen.dart';
+import 'features/chat/wallpaper_painter.dart';
 import 'features/couple/couple_screens.dart';
 import 'features/couple/couple_service.dart';
 import 'features/couple/incoming_links.dart';
@@ -21,6 +24,8 @@ import 'theme/theme_mode.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Dégradé des fonds de conversation (shader), prêt avant d'ouvrir la conversation.
+  unawaited(WallpaperAssets.load());
   // Charge le cœur cryptographique Rust (libsignal, chiffrement des fichiers, base locale chiffrée).
   await RustLib.init();
   // Android : la vraie galerie photo du système (sélection multiple, albums), pas l'explorateur de fichiers.

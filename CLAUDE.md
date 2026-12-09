@@ -26,7 +26,8 @@ Messagerie privée chiffrée de bout en bout pour un couple. Android en test fer
 - `core/src/chat.rs` : format des messages (protobuf `pb::Body`, ne jamais réutiliser un numéro), réception.
 - `core/src/chat_media.rs` (photos, vidéos, vocaux, stickers kind 4), `stickers.rs` (bibliothèque locale), `store.rs` (schéma + migrations).
 - `app/lib/features/chat/chat_screen.dart` (conversation), `chat_service.dart` (transport), `stickers.dart` + `sticker_pack.dart`, `media_preview.dart`.
-- `app/lib/features/space/personalize_screen.dart` (thème), `chat/bubble_look.dart` (bulles, fonds).
+- `app/lib/features/space/personalize_screen.dart` (thème), `chat/bubble_look.dart` (palettes, bulles, fonds),
+  `chat/wallpaper_painter.dart` (dégradé Telegram par shader `app/shaders/gradient.frag`, motifs en icônes Material).
 - `app/lib/features/letter/` : moteur des lettres repris de l'app Lettre Ouverte (papier par shader `app/shaders/paper.frag`,
   écritures, encres, atelier). Les valeurs `db` du style voyagent avec la lettre : ne jamais les renommer.
 - `tools/stickers/` : préparer et déposer le pack de stickers sur R2.

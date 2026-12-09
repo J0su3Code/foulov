@@ -1642,7 +1642,7 @@ class _MomentQuote extends StatelessWidget {
 /// Couleur du nom et du filet de la citation : celle de la personne citée, lisible sur la bulle.
 Color _quoteAccent(BuildContext context, {required bool inMine, required bool quotedMine}) {
   final look = BubbleLook.of(context);
-  if (inMine && look.style <= 1) return Colors.white;
+  if (inMine) return Colors.white;
   // Comme WhatsApp : une couleur franche et différente pour chacun, lisible sur fond clair comme sombre.
   final night = Theme.of(context).brightness == Brightness.dark;
   final partner = look.theirs ?? (night ? const Color(0xFFB794FF) : const Color(0xFF7B4FD6));
@@ -1768,8 +1768,8 @@ class _ReplyQuote extends StatelessWidget {
       builder: (context, snap) {
         final q = snap.data ?? service.byId(id);
         final quotedMine = q?.fromMe ?? false;
-        final look = BubbleLook.of(context);
-        final onColored = inMine && look.style <= 1;
+        // Dans ta bulle (colorée) : un voile sombre ; dans la sienne : un voile léger de la couleur du texte.
+        final onColored = inMine;
         return _QuoteBox(
           q: q,
           name: q == null ? '' : (q.fromMe ? 'Toi' : service.partnerLabel),

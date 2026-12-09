@@ -74,19 +74,14 @@ class _PersonalizeScreenState extends State<PersonalizeScreen> {
                     _Row(
                       icon: Icons.chat_bubble_outline_rounded,
                       label: 'Bulle de discussion',
-                      trailing: _Dot(gradient: [BubbleColors.of(space.myColor).$1, BubbleColors.of(space.myColor).$2]),
+                      trailing: _Dot(color: BubbleColors.of(space.myColor).$2),
                       onTap: () => _open(context, _BubblePage(space: space)),
                     ),
                     Divider(height: 1, indent: 56, color: cs.outline),
                     _Row(
                       icon: Icons.wallpaper_rounded,
                       label: 'Fond d\'écran',
-                      trailing: _Dot(
-                        gradient: wallIndex == null
-                            ? null
-                            : Wallpapers.colors(wallIndex, context.night).take(2).toList(),
-                        icon: wallIndex == null ? Icons.photo_outlined : null,
-                      ),
+                      trailing: _Dot(wallpaper: wallIndex, icon: wallIndex == null ? Icons.photo_outlined : null),
                       onTap: () => _open(context, _WallpaperPage(space: space)),
                     ),
                     Divider(height: 1, indent: 56, color: cs.outline),
@@ -188,22 +183,27 @@ class _Row extends StatelessWidget {
 
 /// Pastille de couleur (ou de fond) à droite d'une ligne.
 class _Dot extends StatelessWidget {
-  const _Dot({this.gradient, this.icon});
+  const _Dot({this.color, this.wallpaper, this.icon});
 
-  final List<Color>? gradient;
+  final Color? color;
+  final int? wallpaper;
   final IconData? icon;
 
   @override
   Widget build(BuildContext context) => Container(
     width: 24,
     height: 24,
+    clipBehavior: Clip.antiAlias,
     decoration: BoxDecoration(
       shape: BoxShape.circle,
-      color: context.love.surface2,
-      gradient: gradient == null ? null : LinearGradient(colors: gradient!),
+      color: color ?? context.love.surface2,
       border: Border.all(color: context.cs.outline),
     ),
-    child: icon == null ? null : Icon(icon, size: 14, color: context.cs.onSurfaceVariant),
+    child: icon != null
+        ? Icon(icon, size: 14, color: context.cs.onSurfaceVariant)
+        : wallpaper != null
+        ? WallpaperView(index: wallpaper!)
+        : null,
   );
 }
 
@@ -233,14 +233,18 @@ class _BubblePage extends StatelessWidget {
                 padding: EdgeInsets.fromLTRB(16, 0, 16, 24 + MediaQuery.paddingOf(context).bottom),
                 children: [
                   const SectionLabel('Ta couleur'),
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 12,
+                  // Comme « Couleur de la discussion » de WhatsApp : une grille de pastilles, coche sur la choisie.
+                  GridView.count(
+                    crossAxisCount: 6,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    mainAxisSpacing: 10,
+                    crossAxisSpacing: 10,
                     children: [
-                      for (var i = 0; i < BubbleColors.all.length; i++)
+                      for (final i in BubbleColors.order)
                         _Swatch(
                           color: BubbleColors.all[i],
-                          selected: (space.myColor ?? 0) == i,
+                          selected: (space.myColor ?? BubbleColors.fouLove) == i,
                           onTap: () => _guard(context, () => space.tweak('bubble_color', '$i', personal: true)),
                         ),
                     ],
@@ -257,13 +261,13 @@ class _BubblePage extends StatelessWidget {
                   const SectionLabel('Style'),
                   Row(
                     children: [
-                      for (final (i, label) in const [(0, 'Dégradé'), (1, 'Uni'), (2, 'Verre'), (3, 'Contour')])
+                      for (final (i, label) in const [(1, 'Uni'), (0, 'Dégradé')])
                         Expanded(
                           child: _StyleTile(
                             space: space,
                             style: i,
                             label: label,
-                            selected: space.bubbleStyle == i,
+                            selected: (space.bubbleStyle == 0 ? 0 : 1) == i,
                             onTap: () => _guard(context, () => space.tweak('bubble_style', '$i')),
                           ),
                         ),
@@ -317,35 +321,64 @@ class _WallpaperPage extends StatelessWidget {
       if (context.mounted && space.wallpaperPhoto != null) preview('photo');
     }
 
+    Widget grid(List<Widget> tiles) => SliverPadding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      sliver: SliverGrid.count(
+        crossAxisCount: 3,
+        mainAxisSpacing: 10,
+        crossAxisSpacing: 10,
+        childAspectRatio: .56,
+        children: tiles,
+      ),
+    );
+
+    Widget tile(int i) => _WallTile(
+      selected: space.wallpaper == '$i',
+      label: Wallpapers.all[i].name,
+      onTap: () => preview('$i'),
+      child: WallpaperView(index: i, pattern: space.pattern, intensity: space.patternOpacity, scale: .5),
+    );
+
+    // Comme WhatsApp (« Fond d'écran ») : vos photos, puis les dégradés (palettes de Telegram), puis les couleurs
+    // unies. Le motif choisi est montré sur chaque fond.
     return ListenableBuilder(
       listenable: space,
       builder: (context, _) => Scaffold(
         appBar: AppBar(title: const Text('Fond d\'écran')),
-        body: GridView.count(
-          padding: EdgeInsets.fromLTRB(16, 8, 16, 24 + MediaQuery.paddingOf(context).bottom),
-          crossAxisCount: 3,
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          childAspectRatio: .56,
-          children: [
-            _WallTile(
-              selected: space.wallpaper == 'photo',
-              label: 'Votre photo',
-              onTap: photo,
-              child: space.wallpaperPhoto == null
-                  ? ColoredBox(
-                      color: context.love.surface2,
-                      child: Icon(Icons.add_photo_alternate_outlined, color: context.cs.primary, size: 30),
-                    )
-                  : PictureView(space: space, picture: space.wallpaperPhoto, fallback: const SizedBox()),
-            ),
-            for (var i = 0; i < Wallpapers.all.length; i++)
+        body: CustomScrollView(
+          slivers: [
+            grid([
               _WallTile(
-                selected: space.wallpaper == '$i',
-                label: Wallpapers.all[i].$1,
-                onTap: () => preview('$i'),
-                child: FreeformGradient(colors: Wallpapers.colors(i, context.night)),
+                selected: space.wallpaper == '${Wallpapers.clarte}',
+                label: 'Par défaut',
+                caption: true,
+                onTap: () => preview('${Wallpapers.clarte}'),
+                child: WallpaperView(index: Wallpapers.clarte, pattern: space.pattern, scale: .5),
               ),
+              _WallTile(
+                selected: space.wallpaper == 'photo',
+                label: 'Votre photo',
+                caption: true,
+                onTap: photo,
+                child: space.wallpaperPhoto == null
+                    ? ColoredBox(
+                        color: context.love.surface2,
+                        child: Icon(Icons.add_photo_alternate_outlined, color: context.cs.onSurfaceVariant, size: 30),
+                      )
+                    : PictureView(space: space, picture: space.wallpaperPhoto, fallback: const SizedBox()),
+              ),
+            ]),
+            const SliverPadding(
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              sliver: SliverToBoxAdapter(child: SectionLabel('Dégradés')),
+            ),
+            grid([for (final i in Wallpapers.gradients) tile(i)]),
+            const SliverPadding(
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              sliver: SliverToBoxAdapter(child: SectionLabel('Couleurs unies')),
+            ),
+            grid([for (final i in Wallpapers.solids) tile(i)]),
+            SliverToBoxAdapter(child: SizedBox(height: 24 + MediaQuery.paddingOf(context).bottom)),
           ],
         ),
       ),
@@ -407,7 +440,7 @@ class _WallpaperPreviewState extends State<_WallpaperPreview> {
       listenable: space,
       builder: (context, _) => Scaffold(
         appBar: AppBar(
-          title: Text(_photo ? 'Votre photo' : Wallpapers.all[int.parse(widget.wallpaper)].$1),
+          title: Text(_photo ? 'Votre photo' : Wallpapers.of(int.parse(widget.wallpaper)).name),
           actions: [
             if (_photo)
               IconButton(
@@ -466,17 +499,21 @@ class _WallpaperPreviewState extends State<_WallpaperPreview> {
                           height: 88,
                           child: ListView.separated(
                             scrollDirection: Axis.horizontal,
-                            itemCount: Patterns.all.length,
+                            itemCount: Patterns.order.length,
                             separatorBuilder: (_, _) => const SizedBox(width: 8),
-                            itemBuilder: (context, i) => _PatternTile(
-                              kind: i,
-                              label: Patterns.all[i],
-                              selected: _pattern == i,
-                              onTap: () {
-                                HapticFeedback.selectionClick();
-                                setState(() => _pattern = i);
-                              },
-                            ),
+                            itemBuilder: (context, j) {
+                              final i = Patterns.order[j];
+                              return _PatternTile(
+                                kind: i,
+                                wallpaper: int.parse(widget.wallpaper),
+                                label: Patterns.all[i],
+                                selected: _pattern == i,
+                                onTap: () {
+                                  HapticFeedback.selectionClick();
+                                  setState(() => _pattern = i);
+                                },
+                              );
+                            },
                           ),
                         ),
                         if (_pattern > 0)
@@ -593,13 +630,12 @@ class _Preview extends StatelessWidget {
           }
 
           // Réponse dans une de tes bulles : filet et nom de la personne citée.
-          final onColored = look.style <= 1;
-          final accent = onColored ? Colors.white : (look.theirs ?? cs.secondary);
+          const accent = Colors.white;
           final myFg = look.fg(context, true);
           final quote = ClipRRect(
             borderRadius: BorderRadius.circular(8),
             child: Container(
-              color: onColored ? Colors.black.withValues(alpha: .13) : myFg.withValues(alpha: .07),
+              color: Colors.black.withValues(alpha: .13),
               child: IntrinsicHeight(
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -920,7 +956,6 @@ class _ThemeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final night = context.night;
     final look = BubbleLook(
       shape: theme.shape,
       mine: BubbleColors.of(theme.color),
@@ -960,15 +995,7 @@ class _ThemeCard extends StatelessWidget {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    FreeformGradient(colors: Wallpapers.colors(theme.wallpaper, night)),
-                    if (theme.pattern > 0)
-                      CustomPaint(
-                        painter: PatternPainter(
-                          theme.pattern,
-                          (night ? Colors.white : const Color(0xFF3A1A2A)).withValues(alpha: theme.opacity / 100 + .04),
-                          scale: .5,
-                        ),
-                      ),
+                    WallpaperView(index: theme.wallpaper, pattern: theme.pattern, intensity: theme.opacity, scale: .45),
                     Padding(
                       padding: const EdgeInsets.all(8),
                       child: Column(
@@ -1018,9 +1045,15 @@ class _ThemeCard extends StatelessWidget {
 }
 
 class _PatternTile extends StatelessWidget {
-  const _PatternTile({required this.kind, required this.label, required this.selected, required this.onTap});
+  const _PatternTile({
+    required this.kind,
+    required this.wallpaper,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
 
-  final int kind;
+  final int kind, wallpaper;
   final String label;
   final bool selected;
   final VoidCallback onTap;
@@ -1043,7 +1076,7 @@ class _PatternTile extends StatelessWidget {
             borderRadius: BorderRadius.circular(14),
             child: kind == 0
                 ? Icon(Icons.block_rounded, color: context.cs.onSurfaceVariant)
-                : CustomPaint(painter: PatternPainter(kind, context.cs.onSurface.withValues(alpha: .55), scale: .55)),
+                : WallpaperView(index: wallpaper, pattern: kind, intensity: 16, scale: .6),
           ),
         ),
         const SizedBox(height: 4),
@@ -1096,34 +1129,30 @@ class _Slider extends StatelessWidget {
 class _Swatch extends StatelessWidget {
   const _Swatch({required this.color, required this.selected, required this.onTap});
 
-  final (String, Color, Color) color;
+  final (String, Color) color;
   final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => Tooltip(
     message: color.$1,
-    child: GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        width: 42,
-        height: 42,
-        padding: const EdgeInsets.all(3),
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(color: selected ? context.cs.primary : Colors.transparent, width: 2.4),
-        ),
-        child: DecoratedBox(
+    child: Semantics(
+      button: true,
+      selected: selected,
+      label: color.$1,
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsets.all(3),
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [color.$2, color.$3],
-            ),
+            border: Border.all(color: selected ? color.$2 : Colors.transparent, width: 2),
           ),
-          child: selected ? const Icon(Icons.check_rounded, color: Colors.white, size: 18) : null,
+          child: DecoratedBox(
+            decoration: BoxDecoration(shape: BoxShape.circle, color: color.$2),
+            child: selected ? const Icon(Icons.check_rounded, color: Colors.white, size: 20) : null,
+          ),
         ),
       ),
     ),
@@ -1131,43 +1160,72 @@ class _Swatch extends StatelessWidget {
 }
 
 class _WallTile extends StatelessWidget {
-  const _WallTile({required this.selected, required this.label, required this.onTap, required this.child});
+  const _WallTile({
+    required this.selected,
+    required this.label,
+    required this.onTap,
+    required this.child,
+    this.caption = false,
+  });
 
   final bool selected;
   final String label;
+
+  /// Nom écrit sur la vignette (« Par défaut », « Votre photo ») ; les autres fonds n'en ont pas, comme WhatsApp.
+  final bool caption;
   final VoidCallback onTap;
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: onTap,
-    child: AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: selected ? context.cs.primary : context.cs.outline, width: selected ? 2.4 : 1),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            child,
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 5,
-              child: Text(
-                label,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w600,
-                  color: context.cs.onSurface.withValues(alpha: .8),
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: selected,
+    label: label,
+    child: GestureDetector(
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: selected ? context.cs.onSurface : context.cs.outline, width: selected ? 2 : 1),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(selected ? 10 : 11),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              child,
+              if (caption)
+                Positioned(
+                  left: 6,
+                  right: 6,
+                  bottom: 8,
+                  child: Center(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: context.cs.surface.withValues(alpha: .9),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-            ),
-          ],
+              if (selected)
+                Center(
+                  child: Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.black.withValues(alpha: .45)),
+                    child: const Icon(Icons.check_rounded, size: 20, color: Colors.white),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     ),

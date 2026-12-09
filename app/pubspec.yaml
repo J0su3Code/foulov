@@ -101,6 +101,7 @@ flutter:
   # Matière du papier des lettres (grain, fibres, épair), dessinée par le GPU.
   shaders:
     - shaders/paper.frag
+    - shaders/gradient.frag
 
   # Inter (SIL OFL, assets/fonts/OFL-Inter.txt), la police du site : réduite aux caractères latins.
   fonts:
