@@ -56,6 +56,9 @@ Messagerie privée chiffrée de bout en bout pour un couple. Android en test fer
 - Lancer un émulateur détaché (`subprocess.Popen(..., start_new_session=True)`), sinon il meurt avec la tâche.
 - Ne pas lancer `flutter analyze`/`test` pendant un build Gradle (casse `GeneratedPluginRegistrant`).
 - Retour système : `HomeShell` a son `PopScope` ; la conversation passe par `ChatBack` (pas de PopScope dans `ChatScreen`).
+  Un écran à étapes (connexion) ou un premier écran de l'aiguillage (`CoupleGate`) doit dire ce que fait le retour du
+  téléphone (`PopScope`), sinon il ferme l'app. Un écran ouvert depuis les réglages se pousse (`Navigator.push`), il ne
+  remplace pas l'aiguillage.
 - Secrets : `Secret Keys/` (hors git). Ne jamais afficher de valeur ; copie temporaire dans `~/.foulov-r2.env`, à effacer.
 - Compat : un nouveau contenu doit avoir son propre numéro protobuf pour que les vieilles versions le gardent (`unknown_contents`).
 - Police : tout `TextStyle` du thème doit nommer sa police (`fontFamily: sans`), sinon il retombe sur Roboto.
