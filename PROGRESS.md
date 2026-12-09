@@ -190,9 +190,12 @@
       affiche un fond inconnu en uni et un motif inconnu sans motif. Fichiers : `chat/bubble_look.dart`,
       `chat/wallpaper_painter.dart` (nouveau), `space/personalize_screen.dart`, `main.dart` (chargement du shader).
     - Vu sur le compte démo (jour et nuit) et Pixel 8 (défilement fluide de la grille) ; aucun thème appliqué.
+  - ✅ 6 relu (9 déc.) : tour complet jour et nuit sur le compte démo et Pixel 8 (accueil, conversation, Souvenirs,
+    Lettres, personnalisation). Note « natif » donnée à l'utilisateur : environ 8/10 (détail dans la conversation).
 - Refonte de l'app sur `refonte-app` : à valider par l'utilisateur, puis 1.0.0+6. Pas encore revus en détail :
-  personnalisation (cartes de thèmes encore en dégradé, c'est voulu : ce sont des thèmes au choix), visionneuse
-  d'instants, création d'instant, écrans d'appairage (besoin d'un compte neuf), verrou, phrase de 24 mots.
+  visionneuse d'instants, création d'instant, écrans d'appairage (besoin d'un compte neuf), verrou, phrase de 24 mots.
+  À essayer sur de vrais téléphones (ça enverrait à l'autre) : import dans un album, vidéo dans le carrousel, envoi
+  d'une lettre mise en forme, appliquer un thème (le fond change chez les deux).
 
 ### À faire / à vérifier
 - Vérifier sur un vrai téléphone la réception d'un sticker et d'une modification (testé seulement côté envoi).
