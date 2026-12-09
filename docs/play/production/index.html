@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FouLove : demander l'accès à la production</title>
+<style>
+@font-face { font-family: "Fraunces FouLove"; src: url("../guide/fraunces-normal.woff2") format("woff2"); font-weight: 500 650; }
+@font-face { font-family: "Atkinson"; src: url("../guide/atkinson.woff2") format("woff2"); font-weight: 200 800; }
+:root {
+  --bg: #fff8f5; --bg2: #fbefee; --card: #fff; --line: #f0e1e1; --ink: #2b1a22; --muted: #6e5864;
+  --accent: #d6336c; --accent-ink: #b0245a; --soft: #ffe3ea; --gold: #e8a93a; --ok: #2e7d5b;
+  --serif: "Fraunces FouLove", Georgia, serif; --sans: "Atkinson", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #140c14; --bg2: #1b1019; --card: #221520; --line: #33222f; --ink: #fbeff4; --muted: #c4adbc;
+    --accent: #ff6f9f; --accent-ink: #ff8fb3; --soft: #3a1830; --gold: #f5c26b; --ok: #7fe0c2; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 var(--sans); }
+main { max-width: 860px; margin: 0 auto; padding: 0 20px 60px; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 580; line-height: 1.15; margin: 0 0 .5em; }
+h1 { font-size: clamp(2rem, 5vw, 3rem); padding-top: 44px; }
+h1 em { color: var(--accent-ink); }
+h2 { font-size: 1.6rem; margin-top: 8px; }
+h3 { font-size: 1.15rem; margin: 0; }
+.lead { font-size: 1.15rem; color: var(--muted); }
+section { padding: 28px 0 8px; border-top: 1px solid var(--line); margin-top: 24px; }
+.q { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 18px 22px; margin: 16px 0; }
+.num { display: inline-block; font-weight: 700; color: var(--accent-ink); background: var(--soft); border-radius: 8px; padding: 1px 9px; font-size: .85rem; margin-bottom: 6px; }
+.fr-q { color: var(--muted); font-size: .95rem; margin: 2px 0 8px; }
+.pick { font-weight: 700; color: var(--ok); font-size: 1.1rem; }
+.pick::before { content: "☑ "; }
+.copy { position: relative; background: var(--bg2); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px 30px; margin: 10px 0 6px; white-space: pre-wrap; font-size: .97rem; }
+.copy button { position: absolute; top: 8px; right: 8px; font: inherit; font-size: .82rem; font-weight: 700; border: 0; border-radius: 99px; padding: 5px 14px; background: var(--accent); color: #fff; cursor: pointer; }
+.copy .len { position: absolute; bottom: 6px; right: 12px; font-size: .78rem; color: var(--muted); }
+details { font-size: .93rem; color: var(--muted); }
+details summary { cursor: pointer; font-weight: 700; }
+.note { border-radius: 14px; padding: 12px 16px; background: var(--bg2); border-left: 4px solid var(--gold); margin: 12px 0; font-size: .96rem; }
+.note.red { border-left-color: var(--accent); background: var(--soft); }
+ol li, ul li { margin: 4px 0; }
+code { font-family: ui-monospace, Menlo, monospace; font-size: .88em; background: var(--bg2); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; }
+footer { color: var(--muted); font-size: .9rem; padding-top: 30px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Demander l’accès à la <em>production</em></h1>
+<p class="lead">Play Console → Tableau de bord → « Demander l’accès à la production ». Trois pages, 9 questions (parfois 10). Pour chaque question : ce qu’il faut <b>cocher</b>, ou le texte à <b>copier</b>. La traduction française est dessous, pour que tu saches ce que tu envoies.</p>
+
+<div class="note red"><b>Avant de commencer</b>
+<ol>
+  <li>Clique <b>Suivant</b> à la fin de chaque page : si tu quittes sans, les réponses sont perdues.</li>
+  <li>Les textes sont en anglais : l’équipe qui examine la demande les lit plus facilement. Le français est accepté aussi, si tu préfères.</li>
+  <li>Chaque champ est limité à <b>300 caractères</b>. Tous les textes ici tiennent dedans (compteur sous chaque texte).</li>
+  <li>Relis les phrases marquées <b>« à vérifier »</b> : Google peut refuser une réponse qui ne colle pas à ce que montrent ses statistiques.</li>
+</ol></div>
+
+<section>
+<h2>Page 1 : ton test fermé</h2>
+
+<div class="q">
+  <span class="num">1</span>
+  <h3>How did you recruit users for your closed test?</h3>
+  <p class="fr-q">Comment avez-vous recruté les utilisateurs de votre test fermé ?</p>
+  <div class="copy" data-max="">FouLove only works for two, so I asked people to test in pairs. Testers came from my family and friends, couples around me, and online communities and social networks. More than 15 people joined through a Google Group and used the app with their partner for real daily conversations.</div>
+  <details><summary>En français</summary>FouLove ne marche qu'à deux, alors j'ai demandé de tester en binôme. Testeurs : famille, amis, couples de mon entourage, communautés en ligne et réseaux. Plus de 15 personnes ont rejoint le test par un groupe Google et ont utilisé l'app avec leur partenaire pour de vraies conversations.</details>
+  <div class="note"><b>À vérifier :</b> « via un groupe Google ». Si tu as ajouté les testeurs par une liste d’adresses e-mail, remplace « through a Google Group » par <i>« through an email list »</i>.</div>
+</div>
+
+<div class="q">
+  <span class="num">2</span>
+  <h3>How easy was it to recruit testers for your app?</h3>
+  <p class="fr-q">Était-il facile de recruter des testeurs ? (choix unique)</p>
+  <p class="pick">Easy — « Facile »</p>
+  <p class="fr-q">C’est ta réponse. Elle colle au texte de la question 1 (plus de 15 personnes, entourage).</p>
+</div>
+
+<div class="q">
+  <span class="num">3</span>
+  <h3>Describe the engagement you received from testers</h3>
+  <p class="fr-q">Décrivez l’engagement des testeurs (ont-ils utilisé les fonctions ? comme en production ?)</p>
+  <div class="copy">Testers used it as in production: two partners chatting daily. They paired phones by link or QR code, sent messages, photos, videos, voice notes and stickers, replied, changed themes, and tried moments, memories and letters. Usage matched what we expect; testers just explored edge cases more.</div>
+  <details><summary>En français</summary>Usage comme en production : deux partenaires qui s'écrivent chaque jour. Appairage par lien ou QR code, messages, photos, vidéos, vocaux, stickers, réponses, thèmes, et essai des instants, souvenirs et lettres. Usage conforme à l'attendu ; les testeurs ont juste plus fouillé les cas limites.</details>
+  <div class="note"><b>À vérifier :</b> si personne n’a essayé les instants, souvenirs ou lettres, enlève « and tried moments, memories and letters ».</div>
+</div>
+
+<div class="q">
+  <span class="num">4</span>
+  <h3>Provide a summary of the feedback that you received</h3>
+  <p class="fr-q">Résumez les retours reçus (et comment vous les avez recueillis)</p>
+  <div class="copy">Collected by message and in person, often with screenshots. Feedback: confusing pairing, invite was a code not a link, gallery had no multi-select, voice notes opened the photo viewer, odd replies, no theme preview, stickers too big. Requests: stickers, message editing, view-once photos.</div>
+  <details><summary>En français</summary>Recueillis par message et de vive voix, souvent avec captures. Retours : appairage confus, invitation en code et pas en lien, galerie sans sélection multiple, vocal qui ouvrait la visionneuse, réponses bizarres, thème sans aperçu, stickers trop grands. Demandes : stickers, modification, vue unique.</details>
+  <div class="note">Faute de place, ce qu’ils ont aimé n’y est plus : ce n’est pas grave, Google regarde surtout les problèmes trouvés.</div>
+</div>
+</section>
+
+<section>
+<h2>Page 2 : ton app</h2>
+<p class="fr-q">Google précise que ces réponses ne sont pas publiques.</p>
+
+<div class="q">
+  <span class="num">5</span>
+  <h3>Who is the intended audience for your app?</h3>
+  <p class="fr-q">Quel est le public visé ?</p>
+  <div class="copy">Adults and teens 16+ in a relationship who want a private space with their partner, especially long-distance and privacy-minded couples. French first, for French-speaking couples in Europe and Africa. Not for children, no strangers: each space holds only two people who invited each other.</div>
+  <details><summary>En français</summary>Adultes et ados de 16 ans et plus en couple, qui veulent un espace privé avec leur partenaire, surtout les couples à distance et attachés à leur vie privée. D'abord en français, pour l'Europe et l'Afrique francophones. Pas pour les enfants, pas d'inconnus : deux personnes qui se sont invitées.</details>
+  <div class="note">« 16+ » correspond à ce que tu as déclaré dans « Public cible et contenu » (16-17 ans et 18 ans et plus). <b>À vérifier :</b> « Europe et Afrique », adapte si tu vises d’autres pays.</div>
+</div>
+
+<div class="q">
+  <span class="num">6</span>
+  <h3>Describe how your app provides value to users</h3>
+  <p class="fr-q">Comment l’app apporte-t-elle de la valeur aux utilisateurs ?</p>
+  <div class="copy">One private space for a couple: messages, photos, videos, voice notes, 24-hour moments, letters, time capsules and shared milestones. End-to-end encrypted with the Signal protocol, so even we can't read it. No ads, no trackers, no phone number needed. Built only for two.</div>
+  <details><summary>En français</summary>Un seul espace privé pour le couple : messages, photos, vidéos, vocaux, instants de 24 h, lettres, capsules et étapes communes. Chiffré de bout en bout (protocole Signal), même nous ne pouvons pas lire. Pas de pub, pas de traceur, pas de numéro de téléphone. Fait pour deux seulement.</details>
+</div>
+
+<div class="q">
+  <span class="num">7</span>
+  <h3>How many installs do you expect in your first year?</h3>
+  <p class="fr-q">Combien d’installations attendez-vous la première année ? (choix unique)</p>
+  <p class="pick">La plus petite tranche proposée</p>
+  <p class="fr-q">Selon la version du formulaire : « Under 1k / Moins de 1 000 » ou « 0 – 10k ». C’est honnête pour une première app sans budget publicitaire, et cohérent avec un public de niche. Ce choix ne limite rien.</p>
+</div>
+</section>
+
+<section>
+<h2>Page 3 : prête pour la production ?</h2>
+
+<div class="q">
+  <span class="num">8</span>
+  <h3>What changes did you make based on your closed test?</h3>
+  <p class="fr-q">Quels changements avez-vous faits grâce au test fermé ?</p>
+  <div class="copy">4 updates during the test (1.0.0+2 to +5), every reported issue fixed: two-choice pairing screen, invite links that open the app, Android photo picker with multi-select, voice note fix, new replies, theme preview, smaller stickers. Added stickers, message editing, view-once photos.</div>
+  <details><summary>En français</summary>4 mises à jour pendant le test (1.0.0+2 à +5), chaque problème corrigé : écran d'appairage à deux choix, liens d'invitation qui ouvrent l'app, sélecteur photo Android multiple, vocaux réparés, réponses refaites, aperçu du thème, stickers plus petits. Ajouts : stickers, modification, vue unique.</details>
+</div>
+
+<div class="q">
+  <span class="num">9</span>
+  <h3>How did you decide that your app is ready for production?</h3>
+  <p class="fr-q">Comment avez-vous décidé que l’app est prête ?</p>
+  <div class="copy">All tester issues are fixed and the latest version got no new bug reports. Testers used every core feature for 14 days as real couples. Done: automated tests on the encryption core, testing on several devices, a security review, account deletion, reporting and blocking.</div>
+  <details><summary>En français</summary>Tous les problèmes signalés sont corrigés et la dernière version n'a reçu aucun nouveau bug. Les testeurs ont utilisé toutes les fonctions principales pendant 14 jours, en vrais couples. Fait : tests automatiques du chiffrement, essais sur plusieurs appareils, revue de sécurité, suppression du compte, signalement et blocage.</details>
+  <div class="note"><b>À vérifier :</b> « the latest version got no new bug reports ». Si un testeur a signalé quelque chose sur la 1.0.0+5, dis-le-moi : on l’ajoute à PROGRESS.md et on corrige avant d’envoyer.</div>
+</div>
+
+<div class="q">
+  <span class="num">10</span>
+  <h3>What did you do differently this time? <small style="color:var(--muted)">(peut ne pas apparaître)</small></h3>
+  <p class="fr-q">Cette question n’est posée qu’après un premier refus. C’est ta première demande : tu ne devrais pas la voir. Si elle s’affiche quand même :</p>
+  <div class="copy">This is my first application for production access. During this closed test I shipped four updates based on tester feedback, as described above.</div>
+</div>
+</section>
+
+<section>
+<h2>Après l’envoi</h2>
+<ol>
+  <li>Google répond par e-mail, en général <b>sous 7 jours</b>.</li>
+  <li>Si c’est accepté : Tester et publier → <b>Production</b> → Créer une version. Tu peux reprendre la 1.0.0+5 déjà envoyée (« Ajouter depuis la bibliothèque »), pas besoin de nouveau fichier. Choisis les pays, puis envoie pour examen : cette publication passe encore un examen (souvent quelques jours).</li>
+  <li>Si Google demande de continuer le test : garde les testeurs inscrits (en quitter un remet le compteur des 14 jours à zéro), demande-leur de continuer à utiliser l’app, et montre-moi l’e-mail.</li>
+</ol>
+<div class="note">Rappel déjà noté : quand plus aucun testeur n’a la 1.0.0+4, couper « Allow public access » dans Supabase Realtime.</div>
+</section>
+
+<footer>Préparé le 9 décembre 2026 d’après l’aide officielle de Google (« App testing requirements for new personal developer accounts ») et des guides qui reprennent le texte exact du formulaire. Le libellé peut varier un peu : cherche le sens, pas le mot exact. Le lien « Prévisualiser les questions » de la Play Console montre la version officielle.</footer>
+</main>
+<script>
+document.querySelectorAll('.copy').forEach((el) => {
+  const text = el.textContent.trim();
+  const n = document.createElement('span'); n.className = 'len'; n.textContent = text.length + ' / 300 caractères'; if (text.length > 300) n.style.color = 'red';
+  const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = 'Copier';
+  btn.addEventListener('click', () => navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = 'Copié ✓'; setTimeout(() => (btn.textContent = 'Copier'), 1500);
+  }));
+  el.append(n, btn);
+});
+</script>
+</body>
+</html>
