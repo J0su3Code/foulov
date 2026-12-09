@@ -31,7 +31,7 @@ class PrivacyScreen extends StatelessWidget {
               _Line(Icons.auto_awesome_outlined, 'Vos instants, lettres et capsules'),
               _Line(Icons.favorite_border_rounded, 'Prénoms, surnoms, bio, votre histoire, anniversaires, dates'),
               _Line(Icons.palette_outlined, 'Photo à deux, couverture, fond, couleurs, albums'),
-              _Line(Icons.cloud_outlined, 'Votre sauvegarde (clé tirée de vos 24 mots)'),
+              _Line(Icons.cloud_outlined, 'Votre sauvegarde (clé tirée de vos 24\u00a0mots)'),
             ],
           ),
           const _Title('Ce que nos serveurs voient', icon: Icons.visibility_outlined),

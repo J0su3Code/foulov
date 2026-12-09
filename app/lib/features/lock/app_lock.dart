@@ -297,7 +297,7 @@ class _LockScreenState extends State<_LockScreen> {
                     'retiré, tes échanges restent là. Tu pourras en choisir un nouveau dans les réglages.'
               : 'Sans ce code, FouLove ne peut pas ouvrir tes échanges sur ce téléphone. Tu peux le remettre à zéro : '
                     'messages, photos et lettres seront effacés d\'ici (pas de chez ton amour). Tu les retrouveras '
-                    'avec ta phrase de 24 mots, ou en les demandant au téléphone de ton amour.',
+                    'avec ta phrase de 24\u00a0mots, ou en les demandant au téléphone de ton amour.',
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),
@@ -318,7 +318,7 @@ class _LockScreenState extends State<_LockScreen> {
         context: context,
         builder: (context) => AlertDialog(
           title: const Text('Tout effacer sur ce téléphone ?'),
-          content: const Text('As-tu bien ta phrase de 24 mots, ou ton amour à portée de main ? C\'est définitif ici.'),
+          content: const Text('As-tu bien ta phrase de 24\u00a0mots, ou ton amour à portée de main ? C\'est définitif ici.'),
           actions: [
             TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Annuler')),
             TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Tout effacer')),
@@ -610,7 +610,7 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
           child: Column(
             children: [
               Text(
-                _first == null ? 'Choisis 6 chiffres' : 'Encore une fois',
+                _first == null ? 'Choisis 6\u00a0chiffres' : 'Encore une fois',
                 style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 6),

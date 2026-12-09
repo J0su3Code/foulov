@@ -42,7 +42,7 @@ Future<void> composeMoment(BuildContext context, SpaceService space) async {
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 0, 24, 6),
             child: Text(
-              'Un instant, visible 24 h, rien que par vous deux.',
+              'Un instant, visible 24\u00a0h, rien que par vous deux.',
               style: TextStyle(color: context.cs.onSurfaceVariant),
             ),
           ),
@@ -63,7 +63,7 @@ Future<void> composeMoment(BuildContext context, SpaceService space) async {
           ),
           ListTile(
             leading: const Icon(Icons.videocam_outlined),
-            title: const Text('Filmer (30 s)'),
+            title: const Text('Filmer (30\u00a0s)'),
             onTap: () => Navigator.pop(context, 'film'),
           ),
           const SizedBox(height: 8),
@@ -100,7 +100,7 @@ Future<void> composeMoment(BuildContext context, SpaceService space) async {
     try {
       await c.initialize();
       if (c.value.duration > const Duration(seconds: 31)) {
-        if (context.mounted) _snack(context, 'Un instant vidéo dure 30 secondes au plus.');
+        if (context.mounted) _snack(context, 'Un instant vidéo dure 30\u00a0secondes au plus.');
         return;
       }
     } catch (_) {

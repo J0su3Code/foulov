@@ -80,7 +80,7 @@ class _BackupSetupScreenState extends State<BackupSetupScreen> {
               const SizedBox(height: 12),
               Text(
                 'Tes messages, photos et dates sont chiffrés sur ce téléphone. Pour les retrouver si tu le perds ou '
-                'en changes, FouLove en garde une copie chiffrée avec une clé que toi seul possèdes : 24 mots.',
+                'en changes, FouLove en garde une copie chiffrée avec une clé que toi seul possèdes : 24\u00a0mots.',
                 style: soft,
               ),
               const SizedBox(height: 16),
@@ -98,10 +98,10 @@ class _BackupSetupScreenState extends State<BackupSetupScreen> {
                     'Sans ces mots, personne ne peut lire la sauvegarde, pas même nous. Perdus, ils ne se retrouvent pas.',
               ),
               const SizedBox(height: 24),
-              FilledButton(onPressed: () => setState(() => _step = 1), child: const Text('Afficher mes 24 mots')),
+              FilledButton(onPressed: () => setState(() => _step = 1), child: const Text('Afficher mes 24\u00a0mots')),
             ],
             1 => [
-              Text('Note tes 24 mots', style: title),
+              Text('Note tes 24\u00a0mots', style: title),
               const SizedBox(height: 8),
               Text('Dans l\'ordre, avec leur numéro.', style: soft),
               const SizedBox(height: 18),

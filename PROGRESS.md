@@ -127,6 +127,35 @@
   le retour du téléphone ramène aux Réglages (qui ne se ferment plus avant, `space_screen.dart`), et pas de
   « Votre bulle est née » à la fin. Même chose depuis la conversation (badge chiffré, conversation vide). Si la clé
   de ton amour a changé, c'est l'écran de nouvelle vérification qui s'affiche, comme avant. Vu sur Pixel 8.
+- (9 déc., 6e retour, avant la mise à jour Play) Corriger aussi le retour sur « Scellez votre lien » juste après
+  l'appairage (ferme l'app), et chercher partout les autres bugs : cette version part sur Play dans quelques minutes.
+  Corrigé :
+  - « Scellez votre lien » après l'appairage : le retour du téléphone fait « Plus tard » (ou « Continuer » si déjà
+    vérifié) au lieu de fermer l'app (`VerifyScreen`, `PopScope`). Test `test/verify_back_test.dart`.
+  - Connexion (`login_screen.dart`) : le retour du téléphone remonte d'une étape comme la flèche (code → e-mail →
+    choix → accueil) ; avant, il fermait tout l'écran depuis l'e-mail ou le code. Vu sur FouLove_Essai.
+  - **Démarrage** (`launch_splash.dart`) : à la fin du fondu, l'app changeait de place dans l'arbre et Flutter la
+    reconstruisait de zéro (tout ce qui se lance à l'ouverture tournait deux fois : état du couple, abonnements,
+    verrou). Elle garde maintenant sa place. Une erreur de préparation (pendant le tracé) n'est plus perdue :
+    message « FouLove n'a pas pu démarrer » au lieu d'un logo figé. Tests `test/launch_splash_test.dart` (le premier
+    échouait avec l'ancien code : 2 constructions).
+  - Notifications (`push_service.dart`, bug déjà présent avant) : hors ligne, l'enregistrement du jeton échouait
+    sans être rattrapé et n'était pas retenté → plus de notifications jusqu'à la prochaine ouverture en ligne.
+    Il réessaie maintenant (5 s, 30 s, 2 min, 10 min).
+  - Import vers un album (`souvenirs_screen.dart`) : la fenêtre de progression est fermée elle-même (avant :
+    « l'écran du dessus », qui pouvait être une conversation ouverte entre-temps par une notification) ; on attend
+    qu'elle soit affichée avant de commencer (sinon un échec immédiat la laissait bloquée).
+  - Écrans fermés pendant une attente : vocal envoyé même si la conversation se ferme pendant l'arrêt du micro
+    (`chat_screen.dart`), collage d'un code ou d'une invitation (`login_screen.dart`, `couple_screens.dart`).
+  - Coupures de ligne : espace insécable entre nombre et unité (« 24 h », « 10 minutes », « 24 mots »,
+    « 6 chiffres », « 16 ans », jalons de « Notre histoire »…).
+  Vérifié sans problème : migrations de la base (colonnes ajoutées seulement), sauvegardes et format des messages
+  compatibles avec les anciennes versions, réglages de thème/fond/motif/couleur d'une ancienne version (valeurs
+  bornées), lettres (styles inconnus → valeurs par défaut). Tests : Rust 76 ✓, app 17 ✓, analyse propre.
+  Parcours sur Pixel 8 (hors ligne) : 4 onglets, conversation, retours, réglages, personnalisation, vérification
+  des clés ; sur FouLove_Essai : accueil, connexion, retours. Aucune erreur de l'app dans le journal (seule celle
+  de la bibliothèque Supabase hors ligne, sans effet).
+  - Version 1.0.0+6.
 - (9 déc., retour sur la refonte) L'utilisateur a eu du mal à trouver la messagerie : il veut arriver sur le profil
   du couple (comme avant) et voir d'un coup d'œil où est quoi, sans avoir à lire → accueil « Nous » réorganisé
   (`nous_screen.dart`) : profil du couple en tête (couverture arrondie si elle existe, photo à deux 104 px, prénoms,

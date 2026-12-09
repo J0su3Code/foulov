@@ -931,7 +931,7 @@ class _InviteScreenState extends State<InviteScreen> {
                         ),
                       ),
                       Text(
-                        'Valable 24 h, une fois. Avec le code seul, vous échangerez vos liens juste après.',
+                        'Valable 24\u00a0h, une fois. Avec le code seul, vous échangerez vos liens juste après.',
                         textAlign: TextAlign.center,
                         style: _soft(context)?.copyWith(fontSize: 12.5),
                       ),
@@ -1012,6 +1012,7 @@ class _JoinScreenState extends State<JoinScreen> {
 
   Future<void> _paste() async {
     final t = (await Clipboard.getData(Clipboard.kTextPlain))?.text ?? '';
+    if (!mounted) return;
     if (!CoupleService.isFullInvitation(t)) {
       setState(() => _error = 'Aucune invitation dans le presse-papiers. Copie d\'abord tout le message reçu.');
       return;
@@ -1214,7 +1215,7 @@ class VerifyScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return Scaffold(
+    final scaffold = Scaffold(
       appBar: page ? AppBar(backgroundColor: Colors.transparent) : null,
       body: LoveBackground(
         child: SafeArea(
@@ -1230,7 +1231,7 @@ class VerifyScreen extends StatelessWidget {
                   alreadyVerified
                       ? 'Ce téléphone a déjà reconnu celui de ton amour. Envoie-lui ton lien (WhatsApp, SMS…) : '
                             'en le collant dans FouLove, son téléphone reconnaîtra le tien.'
-                      : 'Dernière étape, 10 secondes : envoie ton lien à ton amour par une autre messagerie '
+                      : 'Dernière étape, 10\u00a0secondes : envoie ton lien à ton amour par une autre messagerie '
                             '(WhatsApp, SMS…), puis copie le sien et colle-le ici.',
                   style: _soft(context),
                 ),
@@ -1275,6 +1276,17 @@ class VerifyScreen extends StatelessWidget {
           ),
         ),
       ),
+    );
+    if (page) return scaffold;
+    // Premier écran juste après l'appairage : le retour du téléphone fermait l'app. Il fait comme « Plus tard »
+    // (ou « Continuer » si c'est déjà vérifié), sans la fête, et mène à la conversation.
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        (onLater ?? onVerified)();
+      },
+      child: scaffold,
     );
   }
 }
@@ -1669,7 +1681,7 @@ class _RestoreScreenState extends State<RestoreScreen> {
             Text('Retrouver vos échanges', style: _title(context)),
             const SizedBox(height: 8),
             Text(
-              'Une sauvegarde chiffrée existe (du $when). Tape ta phrase de 24 mots pour la retrouver sur ce téléphone. '
+              'Une sauvegarde chiffrée existe (du $when). Tape ta phrase de 24\u00a0mots pour la retrouver sur ce téléphone. '
               'Les accents sont facultatifs.',
               style: _soft(context),
             ),

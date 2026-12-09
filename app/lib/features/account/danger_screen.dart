@@ -77,7 +77,7 @@ class _DangerScreenState extends State<DangerScreen> {
             'Ton compte FouLove est supprimé, définitivement.',
             'Votre bulle est fermée, chez toi et chez $who.',
             'Vos messages, photos, vidéos, vocaux, lettres et souvenirs sont effacés de ce téléphone et de nos serveurs.',
-            'Ta sauvegarde chiffrée est supprimée. Ta phrase de 24 mots ne servira plus à rien.',
+            'Ta sauvegarde chiffrée est supprimée. Ta phrase de 24\u00a0mots ne servira plus à rien.',
           ]
         : [
             'Votre bulle est fermée, chez toi et chez $who : plus rien ne peut être envoyé.',

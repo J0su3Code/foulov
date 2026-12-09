@@ -31,6 +31,7 @@ class _LaunchSplashState extends State<LaunchSplash> with TickerProviderStateMix
   ui.Image? _logo, _map;
   Widget? _app;
   bool _done = false;
+  Object? _failed;
 
   static final _reduceMotion = ui.PlatformDispatcher.instance.accessibilityFeatures.disableAnimations;
 
@@ -41,7 +42,7 @@ class _LaunchSplashState extends State<LaunchSplash> with TickerProviderStateMix
   }
 
   Future<void> _start() async {
-    Future<void>? ready;
+    Future<(Object, StackTrace)?>? ready;
     if (!_reduceMotion) {
       try {
         final ratio = ui.PlatformDispatcher.instance.views.first.devicePixelRatio;
@@ -62,7 +63,7 @@ class _LaunchSplashState extends State<LaunchSplash> with TickerProviderStateMix
         final warm = await rec.endRecording().toImage(8, 8);
         warm.dispose();
         PerfLog.mark('logo prêt à dessiner');
-        ready = widget.prepare();
+        ready = _prepare();
         if (mounted) setState(() {});
         await _draw.animateTo(1, curve: Curves.easeInOutCubic);
         await Future<void>.delayed(const Duration(milliseconds: 120));
@@ -74,13 +75,29 @@ class _LaunchSplashState extends State<LaunchSplash> with TickerProviderStateMix
       _draw.value = 1;
     }
     PerfLog.mark('logo dessiné');
-    await (ready ?? widget.prepare());
+    final failure = await (ready ?? _prepare());
+    if (failure != null) {
+      // Sans cela, une erreur au démarrage laisserait le logo à l'écran pour toujours.
+      FlutterError.reportError(FlutterErrorDetails(exception: failure.$1, stack: failure.$2, library: 'démarrage'));
+      if (mounted) setState(() => _failed = failure.$1);
+      return;
+    }
     if (!mounted) return;
     setState(() => _app = widget.app());
     // Une image de l'app sous le logo, puis le fondu.
     await WidgetsBinding.instance.endOfFrame;
     await _fade.forward();
     if (mounted) setState(() => _done = true);
+  }
+
+  /// La préparation, avec son erreur éventuelle gardée : elle tourne pendant le tracé, avant qu'on l'attende.
+  Future<(Object, StackTrace)?> _prepare() async {
+    try {
+      await widget.prepare();
+      return null;
+    } catch (e, st) {
+      return (e, st);
+    }
   }
 
   static Future<ui.Image> _image(String asset, int? width) async {
@@ -100,7 +117,6 @@ class _LaunchSplashState extends State<LaunchSplash> with TickerProviderStateMix
 
   @override
   Widget build(BuildContext context) {
-    if (_done) return _app!;
     final night = ui.PlatformDispatcher.instance.platformBrightness == Brightness.dark;
     final splash = ColoredBox(
       // Mêmes couleurs que l'écran de démarrage d'Android (flutter_native_splash.yaml).
@@ -108,7 +124,9 @@ class _LaunchSplashState extends State<LaunchSplash> with TickerProviderStateMix
       child: Center(
         child: SizedBox.square(
           dimension: LaunchSplash.size,
-          child: _program == null && _draw.value < 1
+          child: _failed != null
+              ? null
+              : _program == null && _draw.value < 1
               ? null
               : _program == null
               ? Image.asset('assets/splash/heart_draw.png', filterQuality: FilterQuality.medium)
@@ -121,15 +139,19 @@ class _LaunchSplashState extends State<LaunchSplash> with TickerProviderStateMix
         ),
       ),
     );
+    // L'app garde toujours la même place dans l'arbre : si elle en changeait à la fin du fondu, Flutter la
+    // reconstruirait de zéro (tout ce qui se lance à l'ouverture le serait deux fois).
     return Directionality(
       textDirection: TextDirection.ltr,
       child: Stack(
         fit: StackFit.expand,
         children: [
           ?_app,
-          IgnorePointer(
-            child: FadeTransition(opacity: ReverseAnimation(_fade), child: splash),
-          ),
+          if (!_done)
+            IgnorePointer(
+              child: FadeTransition(opacity: ReverseAnimation(_fade), child: splash),
+            ),
+          if (_failed != null) const _StartFailed(),
         ],
       ),
     );
@@ -157,4 +179,39 @@ class _HeartPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_HeartPainter old) => old.t != t || old.logo != logo;
+}
+
+/// Démarrage impossible (rare : stockage du téléphone illisible, mémoire…). Mieux qu'un logo figé pour toujours.
+class _StartFailed extends StatelessWidget {
+  const _StartFailed();
+
+  @override
+  Widget build(BuildContext context) {
+    final night = ui.PlatformDispatcher.instance.platformBrightness == Brightness.dark;
+    final ink = night ? Colors.white : const Color(0xFF0B0B0C);
+    return ColoredBox(
+      color: night ? const Color(0xFF0B0B0C) : Colors.white,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'FouLove n\'a pas pu démarrer',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontFamily: 'InterDisplay', fontSize: 22, fontWeight: FontWeight.w700, color: ink),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Ferme complètement l\'app puis rouvre-la. Si cela continue, redémarre le téléphone.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontFamily: 'Inter', fontSize: 15, height: 1.4, color: ink.withValues(alpha: .65)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

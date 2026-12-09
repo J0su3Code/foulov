@@ -298,7 +298,7 @@ class _MomentsRow extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(8, 22, 0, 0),
                 child: Text(
-                  'Un instant de ta journée, visible 24 h, rien que par vous deux.',
+                  'Un instant de ta journée, visible 24\u00a0h, rien que par vous deux.',
                   style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant, height: 1.38),
                 ),
               ),

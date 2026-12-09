@@ -621,37 +621,47 @@ Future<void> addToAlbum(BuildContext context, ChatService chat, String albumId) 
   final progress = ValueNotifier<(int, double)>((0, 0));
   final messenger = ScaffoldMessenger.of(context);
   final nav = Navigator.of(context, rootNavigator: true);
+  // La fenêtre de progression elle-même : à la fin, on ferme celle-ci (et pas l'écran du dessus, qui peut être
+  // une conversation ouverte entre-temps par une notification).
+  Route<dynamic>? dialog;
   unawaited(
     showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => PopScope(
+      builder: (c) => PopScope(
         canPop: false,
-        child: AlertDialog(
-          content: ValueListenableBuilder(
-            valueListenable: progress,
-            builder: (context, p, _) => Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  files.length == 1 ? 'Ajout à l\'album…' : 'Ajout à l\'album… ${p.$1 + 1} sur ${files.length}',
-                  style: Theme.of(context).textTheme.titleMedium,
+        child: Builder(
+          builder: (c) {
+            dialog ??= ModalRoute.of(c);
+            return AlertDialog(
+              content: ValueListenableBuilder(
+                valueListenable: progress,
+                builder: (context, p, _) => Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      files.length == 1 ? 'Ajout à l\'album…' : 'Ajout à l\'album… ${p.$1 + 1} sur ${files.length}',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 16),
+                    LinearProgressIndicator(value: (p.$1 + p.$2) / files.length),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Chiffrées sur ce téléphone avant de partir.',
+                      style: TextStyle(fontSize: 13, color: context.cs.onSurfaceVariant),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 16),
-                LinearProgressIndicator(value: (p.$1 + p.$2) / files.length),
-                const SizedBox(height: 12),
-                Text(
-                  'Chiffrées sur ce téléphone avant de partir.',
-                  style: TextStyle(fontSize: 13, color: context.cs.onSurfaceVariant),
-                ),
-              ],
-            ),
-          ),
+              ),
+            );
+          },
         ),
       ),
     ),
   );
+  // La fenêtre est construite à la prochaine image : on l'attend, pour pouvoir la refermer même si tout échoue vite.
+  await WidgetsBinding.instance.endOfFrame;
   final ids = <String>[];
   var failed = 0;
   for (final (i, f) in files.indexed) {
@@ -672,7 +682,12 @@ Future<void> addToAlbum(BuildContext context, ChatService chat, String albumId) 
   } catch (_) {
     failed = files.length;
   } finally {
-    nav.pop();
+    final d = dialog;
+    if (d == null) {
+      nav.pop();
+    } else if (d.isActive) {
+      nav.removeRoute(d);
+    }
     progress.dispose();
   }
   if (failed > 0) {

@@ -323,7 +323,9 @@ class _ChatScreenState extends State<ChatScreen> {
     if (!ChatService.canEdit(m)) {
       _cancelEdit();
       messenger.showSnackBar(
-        const SnackBar(content: Text('Un message se modifie pendant 15 minutes après l\'envoi : ce délai est passé.')),
+        const SnackBar(
+          content: Text('Un message se modifie pendant 15\u00a0minutes après l\'envoi : ce délai est passé.'),
+        ),
       );
       return;
     }
@@ -545,7 +547,8 @@ class _ChatScreenState extends State<ChatScreen> {
     if (r == null) return;
     HapticFeedback.lightImpact();
     final reply = _replyTo?.id;
-    setState(() => _replyTo = null);
+    // L'arrêt de l'enregistrement prend un instant : l'écran a pu se fermer, le vocal part quand même.
+    if (mounted) setState(() => _replyTo = null);
     try {
       await _s.sendVoice(r.$1, r.$2, r.$3, replyTo: reply);
       _toBottom();

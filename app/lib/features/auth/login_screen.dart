@@ -45,8 +45,9 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _pasteCode() async {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     final digits = (data?.text ?? '').replaceAll(RegExp(r'\D'), '');
+    if (!mounted) return;
     if (digits.length < 8) {
-      setState(() => _error = 'Aucun code à 8 chiffres dans le presse-papiers. Copie-le depuis l\'e-mail.');
+      setState(() => _error = 'Aucun code à 8\u00a0chiffres dans le presse-papiers. Copie-le depuis l\'e-mail.');
       return;
     }
     _code.text = digits.substring(0, 8);
@@ -94,6 +95,13 @@ class _LoginScreenState extends State<LoginScreen> {
     return 'La connexion a échoué. Réessaie dans un instant.';
   }
 
+  void _stepBack() => setState(
+    () => _step = switch (_step) {
+      _Step.code || _Step.password => _Step.email,
+      _ => _Step.choose,
+    },
+  );
+
   bool get _emailOk => RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(_email.text.trim());
 
   @override
@@ -101,23 +109,14 @@ class _LoginScreenState extends State<LoginScreen> {
     final t = Theme.of(context);
     final c = t.colorScheme;
     final link = TextStyle(color: c.onSurface, fontWeight: FontWeight.w600);
-    return Scaffold(
+    // Le retour du téléphone fait comme la flèche : une étape en arrière (avant, il fermait tout l'écran de
+    // connexion depuis l'e-mail ou le code).
+    final scaffold = Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         leading: _step == _Step.choose
             ? null
-            : IconButton(
-                tooltip: 'Retour',
-                icon: const Icon(Icons.arrow_back),
-                onPressed: _busy
-                    ? null
-                    : () => setState(
-                        () => _step = switch (_step) {
-                          _Step.code || _Step.password => _Step.email,
-                          _ => _Step.choose,
-                        },
-                      ),
-              ),
+            : IconButton(tooltip: 'Retour', icon: const Icon(Icons.arrow_back), onPressed: _busy ? null : _stepBack),
       ),
       body: SafeArea(
         child: Padding(
@@ -139,9 +138,9 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: 10),
               Text(switch (_step) {
                 _Step.choose => 'Aucun mot de passe à retenir. Ensuite, tu restes connecté sur ce téléphone.',
-                _Step.email => 'On t\'envoie un code à usage unique, valable 10 minutes.',
+                _Step.email => 'On t\'envoie un code à usage unique, valable 10\u00a0minutes.',
                 _Step.code =>
-                  'Saisis le code à 8 chiffres envoyé à ${_email.text.trim()}. Tu peux quitter l\'app pour aller le '
+                  'Saisis le code à 8\u00a0chiffres envoyé à ${_email.text.trim()}. Tu peux quitter l\'app pour aller le '
                       'chercher : elle t\'attendra ici.',
                 _Step.password =>
                   'Réservé aux comptes de démonstration (examen de l\'app). Les autres comptes n\'ont pas '
@@ -221,7 +220,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 Text.rich(
                   TextSpan(
                     children: [
-                      const TextSpan(text: 'En continuant, tu confirmes avoir 16 ans ou plus et tu acceptes nos '),
+                      const TextSpan(text: 'En continuant, tu confirmes avoir 16\u00a0ans ou plus et tu acceptes nos '),
                       TextSpan(text: 'conditions d\'utilisation', recognizer: _termsTap, style: link),
                       const TextSpan(text: ' et notre '),
                       TextSpan(text: 'politique de confidentialité', recognizer: _privacyTap, style: link),
@@ -261,7 +260,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 TextButton(
                   onPressed: () async {
                     await widget.auth.clearPending();
-                    setState(() => _step = _Step.email);
+                    if (mounted) setState(() => _step = _Step.email);
                   },
                   child: const Text('Changer d\'adresse'),
                 ),
@@ -278,6 +277,13 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
       ),
+    );
+    return PopScope(
+      canPop: _step == _Step.choose && !_busy,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_busy) _stepBack();
+      },
+      child: scaffold,
     );
   }
 

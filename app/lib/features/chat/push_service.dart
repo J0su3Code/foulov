@@ -46,9 +46,21 @@ abstract final class PushService {
     }
   }
 
+  /// Hors ligne, l'enregistrement échouait sans bruit (erreur non gérée) : ton amour ne recevait plus de
+  /// notifications de ce téléphone jusqu'à la prochaine ouverture. On réessaie quelques fois, de plus en plus
+  /// espacé (5 s, 30 s, 2 min, 10 min).
   static Future<void> _save(SupabaseClient db, String token) async {
     _token = token;
-    await db.rpc<void>('register_push_token', params: {'token': token, 'platform': 'android'});
+    for (final wait in const [0, 5, 30, 120, 600]) {
+      if (wait > 0) await Future<void>.delayed(Duration(seconds: wait));
+      if (_token != token) return; // un jeton plus récent, ou la déconnexion, a pris le relais
+      try {
+        await db.rpc<void>('register_push_token', params: {'token': token, 'platform': 'android'});
+        return;
+      } catch (e) {
+        if (kDebugMode) debugPrint('[FOULOVE] jeton de notification : $e');
+      }
+    }
   }
 
   /// Déconnexion : ce téléphone ne doit plus rien recevoir pour ce compte.

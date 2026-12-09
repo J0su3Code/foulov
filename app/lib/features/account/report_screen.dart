@@ -82,7 +82,7 @@ class ReportScreen extends StatelessWidget {
           Text(
             'Le message part de ton app d\'e-mail vers ${Links.contactEmail}. Comme vos échanges sont chiffrés, '
             'nous ne pouvons pas les voir : si tu veux nous montrer un contenu, joins une capture d\'écran. '
-            'Ne nous envoie jamais ta phrase de 24 mots ni ton code FouLove.',
+            'Ne nous envoie jamais ta phrase de 24\u00a0mots ni ton code FouLove.',
             style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant, height: 1.4),
           ),
           const SizedBox(height: 10),

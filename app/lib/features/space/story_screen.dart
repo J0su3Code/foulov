@@ -20,18 +20,18 @@ DateTime _months(DateTime s, int n) => DateTime(s.year, s.month + n, s.day);
 final milestones = <Milestone>[
   Milestone('1 semaine', '💕', (s) => _days(s, 7)),
   Milestone('1 mois', '🌹', (s) => _months(s, 1)),
-  Milestone('100 jours', '💯', (s) => _days(s, 100)),
+  Milestone('100\u00a0jours', '💯', (s) => _days(s, 100)),
   Milestone('6 mois', '💞', (s) => _months(s, 6)),
   Milestone('1 an', '🎉', (s) => _months(s, 12)),
-  Milestone('500 jours', '✨', (s) => _days(s, 500)),
-  Milestone('2 ans', '💎', (s) => _months(s, 24)),
-  Milestone('1 000 jours', '🌟', (s) => _days(s, 1000)),
-  Milestone('3 ans', '🥂', (s) => _months(s, 36)),
-  Milestone('5 ans', '👑', (s) => _months(s, 60)),
-  Milestone('10 ans', '💍', (s) => _months(s, 120)),
-  Milestone('20 ans', '🏡', (s) => _months(s, 240)),
-  Milestone('25 ans', '🥈', (s) => _months(s, 300)),
-  Milestone('50 ans', '🥇', (s) => _months(s, 600)),
+  Milestone('500\u00a0jours', '✨', (s) => _days(s, 500)),
+  Milestone('2\u00a0ans', '💎', (s) => _months(s, 24)),
+  Milestone('1\u00a0000\u00a0jours', '🌟', (s) => _days(s, 1000)),
+  Milestone('3\u00a0ans', '🥂', (s) => _months(s, 36)),
+  Milestone('5\u00a0ans', '👑', (s) => _months(s, 60)),
+  Milestone('10\u00a0ans', '💍', (s) => _months(s, 120)),
+  Milestone('20\u00a0ans', '🏡', (s) => _months(s, 240)),
+  Milestone('25\u00a0ans', '🥈', (s) => _months(s, 300)),
+  Milestone('50\u00a0ans', '🥇', (s) => _months(s, 600)),
 ];
 
 /// En tête de « Notre histoire » : votre couverture bord à bord, votre photo à deux, vos prénoms et vos jours.

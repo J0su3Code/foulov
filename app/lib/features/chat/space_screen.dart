@@ -94,7 +94,9 @@ class SpaceScreen extends StatelessWidget {
               ListTile(
                 leading: Icon(lock.hasPin ? Icons.pin_rounded : Icons.pin_outlined),
                 title: const Text('Code FouLove'),
-                subtitle: Text(lock.hasPin ? 'Activé, demandé à l\'ouverture' : '6 chiffres, même sans verrouillage'),
+                subtitle: Text(
+                  lock.hasPin ? 'Activé, demandé à l\'ouverture' : '6\u00a0chiffres, même sans verrouillage',
+                ),
                 onTap: () => _pin(context),
               ),
               if (lock.supported)
@@ -350,7 +352,7 @@ class _BackupCard extends StatelessWidget {
         ),
         ListTile(
           leading: const Icon(Icons.key_outlined),
-          title: const Text('Revoir ma phrase de 24 mots'),
+          title: const Text('Revoir ma phrase de 24\u00a0mots'),
           onTap: () async {
             // Si le verrouillage est possible, on demande d'abord l'empreinte ou le code.
             if (!await AppLock.instance.confirm(
