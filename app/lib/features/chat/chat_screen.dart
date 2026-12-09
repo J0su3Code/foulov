@@ -134,15 +134,14 @@ class _ChatScreenState extends State<ChatScreen> {
       if (_editing == null) _s.typing(_input.text.trim().isNotEmpty);
       setState(() {});
     });
-    _focus.addListener(() {
-      if (_focus.hasFocus && _panel) setState(() => _panel = false);
-    });
     unawaited(StickerLibrary.instance.ensureLoaded());
     widget.back?._handler = _handleBack;
   }
 
   bool _handleBack() {
     if (_panel) {
+      // Comme WhatsApp : le retour ferme le panneau, sans rouvrir le clavier.
+      _focus.unfocus();
       setState(() => _panel = false);
       return true;
     }
@@ -304,7 +303,7 @@ class _ChatScreenState extends State<ChatScreen> {
     });
     _input.text = m.body;
     _input.selection = TextSelection.collapsed(offset: _input.text.length);
-    _focus.requestFocus();
+    _showKeyboard();
   }
 
   void _cancelEdit() {
@@ -469,16 +468,44 @@ class _ChatScreenState extends State<ChatScreen> {
 
   // ------------------------------------------------------------------ stickers
 
+  /// Bouton smiley / clavier. Comme WhatsApp, le champ garde son curseur pendant que le panneau est ouvert
+  /// (clavier « aucun ») : on voit où l'émoji s'insère, et on efface depuis le panneau.
   void _toggleStickers() {
     HapticFeedback.selectionClick();
     if (_panel) {
       setState(() => _panel = false);
-      _focus.requestFocus();
+      _showKeyboard();
       return;
     }
-    _focus.unfocus();
-    SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
     setState(() => _panel = true);
+    // Après la reconstruction : le champ est alors en clavier « aucun », le focus ne fait plus monter le clavier.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_panel) return;
+      if (!_focus.hasFocus) _focus.requestFocus();
+      SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
+    });
+  }
+
+  /// Rouvre le clavier une fois le champ repassé en saisie normale (après la reconstruction).
+  void _showKeyboard() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      // La saisie ouverte en clavier « aucun » ne se rouvre pas d'elle-même : on la relance (le curseur reste).
+      final at = _input.selection;
+      if (_focus.hasFocus) _focus.unfocus();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _focus.requestFocus();
+        if (at.isValid) _input.selection = at;
+      });
+    });
+  }
+
+  /// Toucher le champ pendant que le panneau est ouvert : le clavier revient à sa place (comme WhatsApp).
+  void _fieldTapped() {
+    if (!_panel) return;
+    setState(() => _panel = false);
+    _showKeyboard();
   }
 
   Future<void> _sendSticker(Sticker st, Uint8List bytes) async {
@@ -801,6 +828,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       onAttach: _attach,
                       onCamera: () => _pick('photo'),
                       onStickers: _toggleStickers,
+                      onFieldTap: _fieldTapped,
                     ),
                   ),
                 ),
@@ -813,6 +841,12 @@ class _ChatScreenState extends State<ChatScreen> {
                           bottomInset: _keyboard > 0 ? 0 : widget.bottomInset,
                           input: _input,
                           onSticker: _sendSticker,
+                          // En sortant de la recherche, le champ reprend le curseur (toujours sans clavier).
+                          onSearching: (on) {
+                            if (on) return;
+                            _focus.requestFocus();
+                            SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
+                          },
                         )
                       : const SizedBox(width: double.infinity),
                 ),
@@ -1767,6 +1801,7 @@ class _Composer extends StatelessWidget {
     required this.onAttach,
     required this.onCamera,
     required this.onStickers,
+    this.onFieldTap,
     required this.recorder,
     required this.onMic,
     required this.onVoiceSend,
@@ -1781,6 +1816,7 @@ class _Composer extends StatelessWidget {
   final ChatMessage? replyTo, editing;
   final bool panel;
   final VoidCallback onCancelReply, onCancelEdit, onSend, onAttach, onCamera, onStickers;
+  final VoidCallback? onFieldTap;
 
   @override
   Widget build(BuildContext context) {
@@ -1862,7 +1898,10 @@ class _Composer extends StatelessWidget {
                           minLines: 1,
                           maxLines: 6,
                           textCapitalization: TextCapitalization.sentences,
-                          keyboardType: TextInputType.multiline,
+                          // Panneau ouvert : le champ garde le curseur, sans clavier.
+                          keyboardType: panel ? TextInputType.none : TextInputType.multiline,
+                          showCursor: true,
+                          onTap: onFieldTap,
                           inputFormatters: [LengthLimitingTextInputFormatter(4000)],
                           style: const TextStyle(fontSize: 16, height: 1.3),
                           decoration: const InputDecoration(

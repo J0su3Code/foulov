@@ -124,6 +124,12 @@
     un seul chemin (roue de l'accueil) ; dans la conversation, toucher le nom → profil du couple (onglet Nous),
     menu ⋮ façon WhatsApp « Voir le profil · Photos et vidéos · Fond d'écran » (`chat_screen.dart`) ; section
     « Vous deux » des Réglages retirée (déjà dans « Modifier », `space_screen.dart`).
+  - ✅ 2 fait (copié sur WhatsApp) : panneau `expression_panel.dart` avec barre du bas 🔍 · Émojis/Stickers · ⌫ ;
+    ⌫ efface l'émoji entier avant le curseur, appui long = en continu ; recherche d'émoji (ligne de résultats + champ,
+    « coeur » trouve « cœur ») ; se rouvre sur la dernière catégorie (récents la 1re fois s'il y en a). L'action de trop
+    venait du champ qui perdait le focus : maintenant le champ garde son curseur pendant que le panneau est ouvert
+    (clavier « aucun », `chat_screen.dart`), toucher le champ ramène le clavier, retour ferme le panneau.
+    Testé sur Pixel 8 (rien envoyé).
 - Refonte de l'app sur `refonte-app` : à valider par l'utilisateur, puis 1.0.0+6. Pas encore revus en détail :
   personnalisation (cartes de thèmes encore en dégradé, c'est voulu : ce sont des thèmes au choix), visionneuse
   d'instants, création d'instant, écrans d'appairage (besoin d'un compte neuf), verrou, phrase de 24 mots.
