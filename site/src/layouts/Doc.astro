@@ -20,22 +20,34 @@ const p = Astro.props;
 // Une page Markdown passe ses réglages dans `frontmatter` ; une page .astro les passe directement.
 const { title, description, eyebrow, updated, intro } = (p.frontmatter ?? p) as Required<Props>['frontmatter'];
 const toc = (p.headings ?? []).filter((h) => h.depth === 2);
+// Fil d'Ariane : le nom court de la page, d'après son adresse.
+const SHORT: Record<string, string> = {
+  guide: 'Guide',
+  securite: 'Sécurité',
+  confidentialite: 'Confidentialité',
+  conditions: 'Conditions',
+  'securite-enfants': 'Sécurité des enfants',
+  aide: 'Aide',
+  'mentions-legales': 'Mentions légales',
+  'supprimer-mon-compte': 'Supprimer mon compte',
+};
+const short = SHORT[Astro.url.pathname.replaceAll('/', '')] ?? eyebrow ?? title;
 ---
 
 <Base title={title} description={description}>
   <header class="doc-head">
     <div class="wrap">
-      {eyebrow && <span class="eyebrow">{eyebrow}</span>}
+      <p class="crumb"><a href="/">FouLove</a><span aria-hidden="true">/</span>{short}</p>
       <h1>{title}</h1>
       {intro && <p class="lead">{intro}</p>}
-      {updated && <p class="updated">Dernière mise à jour : {updated}</p>}
+      {updated && <p class="updated">Mise à jour le {updated}</p>}
     </div>
   </header>
   <div class:list={['wrap', 'doc', { 'has-toc': toc.length > 2 }]}>
     {
       toc.length > 2 && (
         <nav class="toc" aria-label="Sommaire">
-          <p>Sommaire</p>
+          <p>Sur cette page</p>
           <ol>
             {toc.map((h) => (
               <li>
@@ -54,57 +66,70 @@ const toc = (p.headings ?? []).filter((h) => h.depth === 2);
 
 <style>
   .doc-head {
-    padding: clamp(44px, 7vw, 84px) 0 clamp(28px, 4vw, 44px);
-    background:
-      radial-gradient(60% 120% at 85% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent),
-      var(--bg);
+    padding: clamp(48px, 7vw, 96px) 0 clamp(32px, 4vw, 48px);
     border-bottom: 1px solid var(--line);
   }
+  .crumb {
+    display: flex;
+    gap: 8px;
+    font-size: 0.92rem;
+    color: var(--muted);
+    margin-bottom: 18px;
+  }
+  .crumb a {
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .crumb a:hover {
+    color: var(--ink);
+  }
   .doc-head h1 {
-    font-size: clamp(2.2rem, 5vw, 3.4rem);
-    max-width: 20ch;
+    font-size: clamp(2.3rem, 5vw, 3.8rem);
+    max-width: 18ch;
+    margin-bottom: 0.35em;
+  }
+  .doc-head .lead {
+    max-width: 62ch;
+    margin: 0;
   }
   .updated {
     color: var(--muted);
-    font-size: 0.95rem;
-    margin: 18px 0 0;
+    font-size: 0.9rem;
+    margin: 20px 0 0;
   }
   .doc {
     display: grid;
-    gap: 56px;
-    padding-top: 48px;
-    padding-bottom: 96px;
+    gap: 64px;
+    padding-top: 56px;
+    padding-bottom: 112px;
   }
   .doc.has-toc {
-    grid-template-columns: 250px minmax(0, 1fr);
+    grid-template-columns: 240px minmax(0, 1fr);
   }
   .toc {
     position: sticky;
     top: 96px;
     align-self: start;
-    font-size: 0.94rem;
+    font-size: 0.9rem;
     max-height: calc(100vh - 120px);
     overflow: auto;
   }
   .toc p {
-    font-weight: 700;
-    font-size: 0.8rem;
-    text-transform: uppercase;
-    letter-spacing: 0.09em;
-    color: var(--muted);
+    font-weight: 600;
+    color: var(--ink);
     margin-bottom: 10px;
   }
   .toc ol {
     list-style: none;
     margin: 0;
     padding: 0;
-    border-left: 2px solid var(--line);
+    border-left: 1px solid var(--line);
   }
   .toc a {
     display: block;
     padding: 6px 0 6px 14px;
-    margin-left: -2px;
-    border-left: 2px solid transparent;
+    margin-left: -1px;
+    border-left: 1.5px solid transparent;
     color: var(--muted);
     text-decoration: none;
     line-height: 1.35;
@@ -116,27 +141,30 @@ const toc = (p.headings ?? []).filter((h) => h.depth === 2);
   @media (max-width: 960px) {
     .doc.has-toc {
       grid-template-columns: 1fr;
-      gap: 28px;
+      gap: 32px;
     }
     .toc {
       position: static;
       max-height: none;
       background: var(--bg-2);
       border: 1px solid var(--line);
-      border-radius: 18px;
+      border-radius: 16px;
       padding: 18px 20px 12px;
     }
   }
   .prose {
-    max-width: 72ch;
+    max-width: 70ch;
   }
   .prose :global(h2) {
-    font-size: clamp(1.5rem, 2.6vw, 1.95rem);
-    margin-top: 2.2em;
-    padding-top: 0.2em;
+    font-size: clamp(1.5rem, 2.5vw, 1.9rem);
+    margin-top: 2.4em;
+    padding-top: 1.2em;
+    border-top: 1px solid var(--line);
   }
   .prose :global(h2:first-child) {
     margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
   }
   .prose :global(h3) {
     margin-top: 1.8em;
@@ -147,10 +175,14 @@ const toc = (p.headings ?? []).filter((h) => h.depth === 2);
     margin: 0 0 1.1em;
   }
   .prose :global(li) {
-    margin: 0.35em 0;
+    margin: 0.4em 0;
   }
   .prose :global(li::marker) {
-    color: var(--accent-ink);
+    color: var(--muted);
+  }
+  .prose :global(ol > li::marker) {
+    font-weight: 600;
+    color: var(--ink);
   }
   .prose :global(table) {
     display: block;
@@ -169,10 +201,11 @@ const toc = (p.headings ?? []).filter((h) => h.depth === 2);
     margin: 2.4em 0;
   }
   .prose :global(blockquote) {
-    margin: 1.4em 0;
+    margin: 1.6em 0;
     padding: 16px 20px;
-    border-radius: 16px;
-    background: var(--soft);
+    border-radius: 0 14px 14px 0;
+    background: var(--bg-2);
+    border-left: 3px solid var(--accent);
   }
   .prose :global(blockquote p:last-child) {
     margin: 0;

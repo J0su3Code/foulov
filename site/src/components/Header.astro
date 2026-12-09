@@ -2,13 +2,14 @@
 import { NAV } from '../site';
 import Icon from './Icon.astro';
 import Logo from './Logo.astro';
+import PlayButton from './PlayButton.astro';
 const here = Astro.url.pathname;
 ---
 
 <header class="top">
   <div class="wrap bar">
     <a class="brand" href="/" aria-label="FouLove, accueil">
-      <Logo size={34} />
+      <Logo size={28} />
       <span>FouLove</span>
     </a>
     <nav aria-label="Navigation principale" class="nav-desk">
@@ -20,15 +21,13 @@ const here = Astro.url.pathname;
         ))
       }
     </nav>
-    <span class="soon" title="FouLove sera bientôt disponible sur Google Play">
-      <Icon name="phone" size={18} /> Bientôt sur Android
-    </span>
+    <PlayButton size="sm" short />
     <details class="nav-mob">
       <summary aria-label="Ouvrir le menu">
         <Icon name="menu" />
       </summary>
       <nav aria-label="Navigation principale (mobile)">
-        <a href="/">Accueil</a>
+        <a href="/" aria-current={here === '/' ? 'page' : undefined}>Accueil</a>
         {
           NAV.map((n) => (
             <a href={n.href} aria-current={here.startsWith(n.href) ? 'page' : undefined}>
@@ -50,13 +49,13 @@ const here = Astro.url.pathname;
     background: color-mix(in srgb, var(--bg) 86%, transparent);
     backdrop-filter: saturate(1.4) blur(14px);
     -webkit-backdrop-filter: saturate(1.4) blur(14px);
-    border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+    border-bottom: 1px solid var(--line);
   }
   .bar {
     display: flex;
     align-items: center;
     gap: 28px;
-    height: 68px;
+    height: 64px;
   }
   .brand {
     display: flex;
@@ -64,42 +63,29 @@ const here = Astro.url.pathname;
     gap: 10px;
     color: var(--ink);
     text-decoration: none;
-    font-family: var(--serif);
-    font-size: 1.35rem;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    margin-right: auto;
+    font-family: var(--display);
+    font-size: 1.2rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
   }
   .nav-desk {
     display: flex;
-    gap: 4px;
+    gap: 26px;
+    margin-left: auto;
+    font-size: 0.95rem;
   }
-  .nav-desk a,
-  .nav-mob nav a {
-    color: var(--ink);
+  .nav-desk a {
+    color: var(--muted);
     text-decoration: none;
-    font-weight: 600;
-    padding: 8px 14px;
-    border-radius: 999px;
+    padding: 6px 0;
+    border-bottom: 1.5px solid transparent;
   }
   .nav-desk a:hover {
-    background: var(--bg-2);
+    color: var(--ink);
   }
   .nav-desk a[aria-current='page'] {
-    background: var(--soft);
-    color: var(--accent-ink);
-  }
-  .soon {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 0.9rem;
-    font-weight: 700;
-    color: var(--muted);
-    border: 1px dashed var(--line);
-    border-radius: 999px;
-    padding: 7px 14px;
-    white-space: nowrap;
+    color: var(--ink);
+    border-bottom-color: var(--accent);
   }
   .nav-mob {
     display: none;
@@ -131,18 +117,24 @@ const here = Astro.url.pathname;
     padding: 8px;
     background: var(--card);
     border: 1px solid var(--line);
-    border-radius: 18px;
-    box-shadow: var(--shadow);
+    border-radius: 16px;
+    box-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.35);
   }
   .nav-mob nav a {
+    color: var(--ink);
+    text-decoration: none;
+    font-weight: 500;
     padding: 12px 14px;
-    border-radius: 12px;
+    border-radius: 10px;
+  }
+  .nav-mob nav a:hover {
+    background: var(--bg-2);
   }
   .nav-mob nav a[aria-current='page'] {
-    color: var(--accent-ink);
-    background: var(--soft);
+    background: var(--bg-2);
+    font-weight: 600;
   }
-  @media (max-width: 900px) {
+  @media (max-width: 860px) {
     .nav-desk {
       display: none;
     }
@@ -150,12 +142,10 @@ const here = Astro.url.pathname;
       display: block;
     }
     .bar {
-      gap: 12px;
+      gap: 8px;
     }
-  }
-  @media (max-width: 420px) {
-    .soon {
-      display: none;
+    .bar :global(.play) {
+      margin-left: auto;
     }
   }
 </style>

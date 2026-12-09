@@ -1,39 +1,16 @@
 ---
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
-import Phone from '../components/Phone.astro';
-import Nous from '../components/screens/Nous.astro';
-import Chat from '../components/screens/Chat.astro';
+import ChatPhone from '../components/ChatPhone.astro';
+import ServerLog from '../components/ServerLog.astro';
+import PlayButton from '../components/PlayButton.astro';
 import { SITE } from '../site';
-
-const spaces = [
-  {
-    icon: 'heart',
-    name: 'Nous',
-    text: 'Votre profil de couple : la photo à deux, une couverture, votre bio, vos jours ensemble. Racontez votre rencontre et retrouvez vos dates importantes, avec un rappel le jour venu.',
-  },
-  {
-    icon: 'message',
-    name: 'Messages',
-    text: 'Mots doux, photos, vidéos, vocaux, réactions et réponses. Une conversation que vous habillez à votre image : thèmes, fonds animés, motifs, couleurs des bulles.',
-  },
-  {
-    icon: 'image',
-    name: 'Souvenirs',
-    text: 'Tout ce que vous vous envoyez, rangé mois par mois. Des albums que vous remplissez à deux, et vos vocaux, à réécouter.',
-  },
-  {
-    icon: 'letter',
-    name: 'Lettres',
-    text: 'Des lettres longues, à lire au calme. Et des capsules scellées, qui ne s’ouvrent qu’au jour que vous avez choisi.',
-  },
-] as const;
 
 const seen = [
   'Votre adresse e-mail (ou votre compte Google), pour vous connecter',
   'Que vos deux comptes forment un couple, pour acheminer vos messages',
   'L’heure d’envoi et la taille arrondie des contenus chiffrés',
-  'Quand l’app est ouverte et quand vous écrivez — désactivable',
+  'Quand l’app est ouverte et quand vous écrivez, si vous le laissez activé',
 ];
 const never = [
   'Vos messages, vos vocaux, vos réactions',
@@ -41,214 +18,245 @@ const never = [
   'Vos instants, vos lettres, vos capsules',
   'Vos prénoms, surnoms, bio, dates et anniversaires',
 ];
+const extras = [
+  { icon: 'once', title: 'Vue unique', text: 'Une photo ou une vidéo qui ne s’ouvre qu’une fois, sans capture d’écran possible.' },
+  { icon: 'smile', title: 'Émojis et stickers', text: 'Plus de 2 000 stickers, et ceux que vous importez vous-mêmes.' },
+  { icon: 'mic', title: 'Messages vocaux', text: 'Maintenez le micro, parlez, relâchez : c’est envoyé.' },
+  { icon: 'palette', title: 'Une conversation à vous', text: 'Thème, fond, style et couleur des bulles, choisis à deux.' },
+  { icon: 'lock', title: 'Code FouLove', text: 'Six chiffres ou votre empreinte, même si le téléphone n’a pas de verrouillage.' },
+  { icon: 'cloud', title: 'Sauvegarde chiffrée', text: 'Une phrase de 24 mots, ou la récupération depuis le téléphone de votre amour.' },
+] as const;
+const promises = [
+  { icon: 'ban', title: 'Aucune publicité, aucun traceur', text: 'Ni dans l’app, ni sur ce site. Nous ne vendons rien sur vous, et nous ne mesurons pas vos visites.' },
+  { icon: 'phone', title: 'Ni numéro, ni carnet d’adresses', text: 'FouLove ne demande pas votre numéro de téléphone et n’accède ni à vos contacts, ni à votre position.' },
+  { icon: 'code', title: 'Un code ouvert à tous', text: 'Tout le code de FouLove est public, sous licence AGPL-3.0. Chacun peut vérifier ce que l’app fait vraiment.' },
+  { icon: 'key', title: 'Vos clés restent chez vous', text: 'Elles sont créées sur votre téléphone et n’en sortent jamais. Nous ne pouvons rien déchiffrer.' },
+  { icon: 'trash', title: 'Tout effacer, quand vous voulez', text: 'Fermez votre bulle ou supprimez votre compte, dans l’app ou depuis ce site. Le contenu est effacé de nos serveurs.' },
+  { icon: 'shield', title: 'Des outils éprouvés', text: 'Le protocole Signal, avec protection post-quantique, et des bibliothèques reconnues. Rien d’inventé.' },
+] as const;
+const souvenirs = Array.from({ length: 9 }, (_, i) => `/img/demo/souvenir-${i + 1}.webp`);
 ---
 
-<Base title="FouLove">
+<Base title={SITE.name}>
   <section class="hero">
-    <div class="wrap hero-grid">
-      <div class="hero-text">
-        <span class="eyebrow">Messagerie privée pour les couples</span>
-        <h1>Une bulle <em>à deux.</em></h1>
+    <div class="wrap hero-top">
+      <h1>Vos messages ne regardent que vous deux.</h1>
+      <div class="hero-side">
         <p class="lead">
-          Vos mots doux, vos photos, vos instants et vos lettres, dans un espace rien qu’à vous. Tout est chiffré sur
-          votre téléphone, et ne se lit que sur celui de votre amour. Personne d’autre, pas même nous.
+          FouLove est la messagerie privée des couples. Messages, photos, vocaux, instants et lettres sont chiffrés sur
+          votre téléphone, et ne se lisent que sur celui de votre amour. Personne d’autre, pas même nous.
         </p>
         <div class="ctas">
-          <a class="btn btn-primary" href="/guide/">Découvrir l’app <Icon name="arrow" /></a>
-          <a class="btn btn-ghost" href="/securite/"><Icon name="shield" /> Comment c’est protégé</a>
+          <PlayButton />
+          <a class="btn btn-ghost" href="/securite/">Comment c’est protégé</a>
         </div>
-        <ul class="proofs" aria-label="En bref">
-          <li><Icon name="lock" size={18} /> Chiffré de bout en bout</li>
-          <li><Icon name="ban" size={18} /> Sans publicité ni traceur</li>
-          <li><Icon name="code" size={18} /> Code public</li>
-        </ul>
       </div>
-      <div class="hero-art">
-        <div class="glow" aria-hidden="true"></div>
-        <Phone label="L’écran Nous de FouLove : photo de couple, jours ensemble, instants et prochaine date" class="p1">
-          <Nous />
-        </Phone>
-        <Phone label="L’écran Messages : une conversation avec photos, vocal et réactions" class="p2">
-          <Chat />
-        </Phone>
+    </div>
+
+    <div class="route" id="route" data-view="phone">
+      <div class="wrap">
+        <div class="toggle" role="group" aria-label="Choisir ce que vous regardez">
+          <button type="button" data-v="phone" aria-pressed="true">Sur le téléphone</button>
+          <button type="button" data-v="server" aria-pressed="false">Sur notre serveur</button>
+        </div>
+        <div class="stations">
+          <div class="st st-a">
+            <ChatPhone viewer="ines" />
+            <p class="cap"><b>Le téléphone d’Inès</b>Montréal, 16 h 43</p>
+          </div>
+          <div class="link" aria-hidden="true">
+            <span class="line"></span>
+            <span class="tag"><Icon name="lock" size={15} />Chiffré ici</span>
+          </div>
+          <div class="st st-srv">
+            <ServerLog />
+            <p class="cap"><b>Ni prénoms, ni texte, ni photos</b>Notre serveur transmet sans pouvoir lire : il ne voit que deux comptes, une heure et une taille arrondie.</p>
+          </div>
+          <div class="link" aria-hidden="true">
+            <span class="line"></span>
+            <span class="tag"><Icon name="key" size={15} />Déchiffré ici</span>
+          </div>
+          <div class="st st-b">
+            <ChatPhone viewer="sami" />
+            <p class="cap"><b>Le téléphone de Sami</b>Lyon, 22 h 43</p>
+          </div>
+        </div>
+        <p class="sample">Conversation d’exemple entre deux comptes de démonstration.</p>
       </div>
     </div>
   </section>
 
-  <section class="section" id="app">
+  <section class="sec" id="app">
     <div class="wrap">
-      <div class="section-head">
-        <span class="eyebrow">L’app</span>
-        <h2>Quatre espaces, une seule bulle</h2>
+      <div class="sec-hd">
+        <h2>Une messagerie, pas un réseau social.</h2>
         <p class="lead">
-          FouLove n’est pas un réseau social. Il n’y a ni fil, ni abonnés, ni inconnus : seulement vous deux, et ce que
-          vous construisez ensemble.
+          Ni fil, ni abonnés, ni inconnus. Seulement vous deux, et ce que vous construisez ensemble, rangé en quatre
+          espaces.
         </p>
       </div>
-      <div class="grid grid-4">
+      <div class="spaces">
+        <article class="space">
+          <div class="tile t-nous" aria-hidden="true">
+            <img class="cover" src="/img/demo/banc.webp" alt="" width="720" height="480" loading="lazy" decoding="async" />
+            <div class="pair"><span class="av a-i">I</span><span class="av a-s">S</span></div>
+            <b class="couple">Inès et Sami</b>
+            <div class="stat"><span><b>1 419</b>jours ensemble</span><span><b>42</b>jours avant vos 4 ans</span></div>
+          </div>
+          <h3>Nous</h3>
+          <p>Votre profil de couple : photo à deux, votre rencontre, vos anniversaires et vos étapes, de la première semaine à vos 50 ans.</p>
+        </article>
+        <article class="space">
+          <div class="tile t-inst" aria-hidden="true">
+            <img class="full" src="/img/demo/instant.webp" alt="" width="440" height="940" loading="lazy" decoding="async" />
+            <div class="bars"><i></i><i></i></div>
+            <div class="who"><span class="av a-i">I</span>Inès · il y a 3 h</div>
+            <span class="left">Visible encore 21 h</span>
+          </div>
+          <h3>Instants</h3>
+          <p>Une photo, une vidéo ou un mot, visible 24 heures, pour vous deux seulement.</p>
+        </article>
+        <article class="space">
+          <div class="tile t-souv" aria-hidden="true">
+            <b>Novembre</b>
+            <div class="grid9">{souvenirs.map((s) => <img src={s} alt="" width="240" height="240" loading="lazy" decoding="async" />)}</div>
+          </div>
+          <h3>Souvenirs</h3>
+          <p>Tout ce que vous vous envoyez, rangé mois par mois, avec vos albums partagés et vos vocaux.</p>
+        </article>
+        <article class="space">
+          <div class="tile t-let" aria-hidden="true">
+            <div class="letter">
+              <span class="seal"><Icon name="lock" size={16} /></span>
+              <b>Pour nos 4 ans</b>
+              <small>Capsule de Sami · s’ouvre dans 42 jours</small>
+              <i></i><i style="width:82%"></i><i style="width:64%"></i>
+            </div>
+          </div>
+          <h3>Lettres</h3>
+          <p>Des lettres longues, à lire au calme, et des capsules qui ne s’ouvrent qu’au jour choisi.</p>
+        </article>
+      </div>
+
+      <ul class="extras">
         {
-          spaces.map((s) => (
-            <article class="card space">
-              <div class="icon-badge">
-                <Icon name={s.icon} />
+          extras.map((x) => (
+            <li>
+              <Icon name={x.icon} size={22} />
+              <div>
+                <b>{x.title}</b>
+                <span>{x.text}</span>
               </div>
-              <h3>{s.name}</h3>
-              <p>{s.text}</p>
-            </article>
+            </li>
           ))
         }
-      </div>
-      <div class="extras">
-        <div>
-          <Icon name="sparkles" />
-          <p><strong>Instants.</strong> Une photo, une vidéo ou un mot, visible 24 heures, pour vous deux seulement.</p>
-        </div>
-        <div>
-          <Icon name="palette" />
-          <p><strong>Personnalisation.</strong> 8 thèmes, des dégradés qui bougent doucement, 7 motifs, votre photo en fond.</p>
-        </div>
-        <div>
-          <Icon name="sun" />
-          <p><strong>Jour et nuit.</strong> Crème et framboise le jour, prune profonde la nuit. Ou au rythme du téléphone.</p>
-        </div>
-      </div>
+      </ul>
     </div>
   </section>
 
-  <section class="section section-tint">
-    <div class="wrap split">
+  <section class="sec">
+    <div class="wrap invite">
       <div>
-        <span class="eyebrow">À distance comme à côté</span>
-        <h2>Invitez votre amour, même à des milliers de kilomètres</h2>
-        <p>
-          Beaucoup de couples vivent loin l’un de l’autre. Pour créer votre bulle, il suffit d’envoyer l’invitation par
-          la messagerie que vous utilisez déjà. Ou, si vous êtes ensemble, de scanner un QR code.
+        <h2>Invitez votre amour, même à des milliers de kilomètres.</h2>
+        <p class="lead">
+          Envoyez l’invitation par la messagerie que vous utilisez déjà. Vos téléphones vérifient tout seuls qu’ils
+          parlent l’un à l’autre, et à personne d’autre. Il n’y a rien à comparer.
         </p>
-        <p>
-          Dans les deux cas, vos téléphones vérifient tout seuls qu’ils parlent bien l’un à l’autre, et à personne
-          d’autre. Il n’y a rien à comparer : collez l’invitation ou scannez le QR code, c’est tout.
-        </p>
-        <a href="/guide/#inviter-votre-amour">Voir comment inviter, pas à pas <Icon name="arrow" size={18} /></a>
+        <ol class="steps">
+          <li><span>1</span><div><h3>Créez votre bulle</h3><p>Connectez-vous avec Google ou un code reçu par e-mail. Pas de numéro de téléphone, pas de mot de passe.</p></div></li>
+          <li><span>2</span><div><h3>Envoyez le lien</h3><p>Par SMS, e-mail ou n’importe quelle messagerie. Il ne sert qu’une fois et expire après 24 heures.</p></div></li>
+          <li><span>3</span><div><h3>Votre bulle est née</h3><p>Votre amour touche le lien et FouLove s’ouvre. Si vous êtes ensemble, un QR code suffit.</p></div></li>
+        </ol>
+        <a class="more" href="/guide/#inviter-votre-amour">Voir comment inviter, pas à pas <Icon name="arrow" size={18} /></a>
       </div>
-      <ol class="steps" aria-label="Les trois étapes de l’invitation">
-        <li>
-          <span class="n">1</span>
-          <div><strong>Créez votre bulle</strong><p>Connectez-vous avec Google ou un code reçu par e-mail.</p></div>
-        </li>
-        <li>
-          <span class="n">2</span>
-          <div><strong>Envoyez l’invitation</strong><p>Par WhatsApp, SMS ou e-mail. Elle est valable 24 heures, une seule fois.</p></div>
-        </li>
-        <li>
-          <span class="n">3</span>
-          <div><strong>Votre bulle est née</strong><p>Les clés sont vérifiées. Tout ce que vous partagez est désormais chiffré.</p></div>
-        </li>
-      </ol>
+      <figure class="msgcard" aria-label="Exemple d’invitation reçue dans une autre messagerie" role="img">
+        <div class="recv">
+          <span>Rejoins-moi sur FouLove 💞 Touche ce lien (installe l’app d’abord si tu ne l’as pas) :</span>
+          <div class="prev">
+            <i><svg viewBox="0 0 32 32"><path d="M16 22.6s-6.2-3.8-6.2-8.2a3.5 3.5 0 0 1 6.2-2.1 3.5 3.5 0 0 1 6.2 2.1c0 4.4-6.2 8.2-6.2 8.2z" fill="#fff"></path></svg></i>
+            <div><b>Ton amour t’invite · FouLove</b><small>foulove.josuecode.com</small></div>
+          </div>
+          <span class="url">https://foulove.josuecode.com/rejoindre/#2.k7Q4…</span>
+        </div>
+        <div class="sent">J’ai touché le lien, FouLove s’est ouvert tout seul.</div>
+        <div class="ok">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#e0123a"></circle><path d="m7.5 12.3 3 3 6-6.3" stroke="#fff" stroke-width="2.2" fill="none"></path></svg>
+          Clés vérifiées ensemble, sans rien comparer
+        </div>
+      </figure>
     </div>
   </section>
 
-  <section class="section">
+  <section class="sec" id="transparence">
     <div class="wrap">
-      <div class="section-head">
-        <span class="eyebrow">Transparence</span>
+      <div class="sec-hd">
         <h2>Ce que nos serveurs voient. Et ce qu’ils ne verront jamais.</h2>
-        <p class="lead">
-          Une messagerie ne peut pas tout cacher : pour acheminer un message, il faut savoir à qui il va. Voici,
-          sans détour, ce que nous voyons.
-        </p>
+        <p class="lead">Pour acheminer un message, il faut savoir à qui il va. Voici, sans détour, tout ce que nous voyons.</p>
       </div>
-      <div class="grid grid-2">
-        <div class="card list">
-          <h3><Icon name="eye" /> Ce que nous voyons</h3>
+      <div class="ledger">
+        <div>
+          <h3><i></i>Ce que nous voyons</h3>
           <ul>{seen.map((s) => <li>{s}</li>)}</ul>
         </div>
-        <div class="card list never">
-          <h3><Icon name="eyeOff" /> Ce que nous ne voyons jamais</h3>
+        <div>
+          <h3><i></i>Ce que nous ne voyons jamais</h3>
           <ul>{never.map((s) => <li>{s}</li>)}</ul>
         </div>
       </div>
-      <p class="more"><a href="/confidentialite/">La politique de confidentialité complète <Icon name="arrow" size={18} /></a></p>
+      <a class="more" href="/confidentialite/">La politique de confidentialité complète <Icon name="arrow" size={18} /></a>
     </div>
   </section>
 
-  <section class="section section-tint">
+  <section class="sec" id="engagements">
     <div class="wrap">
-      <div class="section-head">
-        <span class="eyebrow">Nos engagements</span>
-        <h2>Des promesses que l’on peut vérifier</h2>
+      <div class="sec-hd">
+        <h2>Des promesses que l’on peut vérifier.</h2>
+        <p class="lead">Notre conception, nos limites et notre code sont publics. Chacun peut contrôler ce que l’app fait vraiment.</p>
       </div>
-      <div class="grid grid-3 promises">
-        <div>
-          <div class="icon-badge"><Icon name="ban" /></div>
-          <h3>Aucune publicité, aucun traceur</h3>
-          <p>Ni dans l’app, ni sur ce site. Nous ne vendons rien sur vous, et nous ne mesurons pas vos visites.</p>
-        </div>
-        <div>
-          <div class="icon-badge"><Icon name="phone" /></div>
-          <h3>Ni numéro, ni carnet d’adresses</h3>
-          <p>FouLove ne demande pas votre numéro de téléphone et n’accède pas à vos contacts, ni à votre position.</p>
-        </div>
-        <div>
-          <div class="icon-badge"><Icon name="code" /></div>
-          <h3>Un code ouvert à tous</h3>
-          <p>
-            Tout le code de FouLove est public, sous licence AGPL-3.0. Chacun peut vérifier ce que l’app fait vraiment.
-          </p>
-        </div>
-        <div>
-          <div class="icon-badge"><Icon name="key" /></div>
-          <h3>Vos clés restent chez vous</h3>
-          <p>Elles sont créées sur votre téléphone et n’en sortent jamais. Nous ne pouvons rien déchiffrer.</p>
-        </div>
-        <div>
-          <div class="icon-badge"><Icon name="trash" /></div>
-          <h3>Tout effacer, quand vous voulez</h3>
-          <p>
-            Fermer votre bulle ou supprimer votre compte, dans l’app ou <a href="/supprimer-mon-compte/">depuis ce site</a>.
-            Le contenu est effacé de nos serveurs.
-          </p>
-        </div>
-        <div>
-          <div class="icon-badge"><Icon name="shield" /></div>
-          <h3>Des outils éprouvés</h3>
-          <p>
-            Le protocole Signal, avec protection post-quantique, et des bibliothèques reconnues. Rien d’inventé.
-          </p>
-        </div>
-      </div>
-      <div class="note note-warn honest">
+      <ul class="prom">
+        {
+          promises.map((p) => (
+            <li>
+              <Icon name={p.icon} size={26} />
+              <h3>{p.title}</h3>
+              <p>{p.text}</p>
+            </li>
+          ))
+        }
+      </ul>
+      <div class="honest">
+        <b>Ce que nous ne dirons pas</b>
         <p>
-          <strong>Ce que nous ne dirons pas.</strong> FouLove n’a pas encore fait l’objet d’un audit de sécurité
-          indépendant. Tant que ce n’est pas le cas, nous ne prétendrons pas être « plus sûrs que » qui que ce soit.
-          Nous publions notre conception, nos limites et notre code : <a href="/securite/">tout est expliqué ici</a>.
+          FouLove n’a pas encore fait l’objet d’un audit de sécurité indépendant. Tant que ce n’est pas le cas, nous ne
+          prétendrons pas être « plus sûrs que » qui que ce soit. <a href="/securite/">Notre conception et nos limites sont expliquées ici</a>.
         </p>
       </div>
     </div>
   </section>
 
-  <section class="section">
-    <div class="wrap">
-      <div class="section-head">
-        <span class="eyebrow">Questions fréquentes</span>
-        <h2>Bon à savoir</h2>
+  <section class="sec" id="questions">
+    <div class="wrap faq">
+      <div>
+        <h2>Bon à savoir.</h2>
+        <p class="lead">Une autre question ? Écrivez-nous à <a href={`mailto:${SITE.email}`}>{SITE.email}</a>. Une vraie personne vous répond.</p>
       </div>
-      <div class="faq">
-        <details>
+      <div>
+        <details open>
           <summary>Est-ce que FouLove est gratuite ?</summary>
           <p>Oui. Il n’y a ni publicité, ni abonnement, ni achat dans l’app.</p>
         </details>
         <details>
           <summary>Et si je change de téléphone ?</summary>
           <p>
-            Deux solutions. Votre sauvegarde chiffrée, avec votre phrase de 24 mots. Ou, plus simple, la récupération
-            depuis le téléphone de votre amour : il accepte sur son écran, et votre historique revient. <a href="/guide/#changer-de-téléphone">Voir comment</a>.
+            Deux solutions : votre sauvegarde chiffrée, avec votre phrase de 24 mots, ou, plus simple, la récupération
+            depuis le téléphone de votre amour, qui accepte sur son écran. <a href="/guide/#changer-de-téléphone">Voir comment</a>.
           </p>
         </details>
         <details>
           <summary>Et si nous perdons nos deux téléphones ?</summary>
           <p>
-            Sans votre phrase de 24 mots, vos échanges sont perdus. Personne ne peut les récupérer, pas même nous :
-            c’est le prix d’une vraie confidentialité. Gardez votre phrase en lieu sûr.
+            Sans votre phrase de 24 mots, vos échanges sont perdus. Personne ne peut les récupérer, pas même nous : c’est
+            le prix d’une vraie confidentialité. Gardez votre phrase en lieu sûr.
           </p>
         </details>
         <details>
@@ -257,325 +265,806 @@ const never = [
         </details>
         <details>
           <summary>Puis-je l’utiliser avec plusieurs personnes ?</summary>
-          <p>
-            Non. Une bulle réunit exactement deux personnes. Il n’y a pas de groupes, pas de recherche de profils, pas
-            de mise en relation avec des inconnus.
-          </p>
+          <p>Non. Une bulle réunit exactement deux personnes. Il n’y a pas de groupes, pas de recherche de profils, pas de mise en relation avec des inconnus.</p>
         </details>
         <details>
           <summary>À partir de quel âge ?</summary>
-          <p>FouLove s’adresse aux personnes de 16 ans et plus. <a href="/securite-enfants/">Notre politique</a>.</p>
+          <p>FouLove s’adresse aux personnes de 16 ans et plus. <a href="/conditions/">Nos conditions</a>.</p>
         </details>
+        <a class="more" href="/aide/">Toutes les questions et le contact <Icon name="arrow" size={18} /></a>
       </div>
-      <p class="more"><a href="/aide/">Toutes les questions et le contact <Icon name="arrow" size={18} /></a></p>
     </div>
   </section>
 
   <section class="final">
-    <div class="wrap final-inner">
-      <img src="/icone-192.png" width="88" height="88" alt="" class="final-icon" />
-      <h2>Bientôt sur Google Play</h2>
-      <p class="lead">
-        FouLove arrive d’abord sur Android, puis sur iPhone. En attendant, le guide vous montre tout, écran par écran.
-      </p>
-      <div class="ctas center">
-        <a class="btn btn-primary" href="/guide/"><Icon name="book" /> Lire le guide</a>
-        <a class="btn btn-ghost" href={`mailto:${SITE.email}`}><Icon name="mail" /> Nous écrire</a>
+    <div class="wrap">
+      <h2>Votre bulle vous attend.</h2>
+      <div class="final-side">
+        <p>
+          {
+            SITE.playLive
+              ? 'Gratuite, sans publicité, sur Android. L’iPhone arrive ensuite.'
+              : 'FouLove arrive bientôt sur Google Play, gratuitement et sans publicité. L’iPhone suivra. En attendant, le guide vous montre tout, écran par écran.'
+          }
+        </p>
+        <div class="ctas">
+          <PlayButton variant="light" />
+          <a class="btn ghost-light" href="/guide/">Lire le guide</a>
+        </div>
       </div>
     </div>
   </section>
 </Base>
 
+<script>
+  // Sur un petit écran, un seul téléphone : la bascule montre ce que voit le serveur à la place.
+  const route = document.getElementById('route');
+  if (route) {
+    route.classList.add('can-toggle');
+    const buttons = route.querySelectorAll<HTMLButtonElement>('.toggle button');
+    buttons.forEach((b) =>
+      b.addEventListener('click', () => {
+        route.dataset.view = b.dataset.v;
+        buttons.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      }),
+    );
+  }
+</script>
+
 <style>
   .hero {
-    position: relative;
-    padding: clamp(40px, 7vw, 88px) 0 clamp(56px, 8vw, 104px);
-    overflow: hidden;
+    padding-top: clamp(40px, 7vw, 88px);
   }
-  .hero-grid {
+  .hero-top {
     display: grid;
-    grid-template-columns: 1.05fr 1fr;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
     gap: 40px;
-    align-items: center;
+    align-items: end;
   }
-  h1 em {
-    font-style: italic;
-    color: var(--accent-ink);
+  .hero h1 {
+    font-size: clamp(2.7rem, 6.4vw, 5.4rem);
+    max-width: 14ch;
+    margin: 0;
+  }
+  .hero-side {
+    display: grid;
+    gap: 24px;
+    padding-bottom: 6px;
+  }
+  .hero-side .lead {
+    margin: 0;
   }
   .ctas {
     display: flex;
     flex-wrap: wrap;
     gap: 12px;
-    margin: 30px 0 26px;
   }
-  .ctas.center {
-    justify-content: center;
-  }
-  .proofs {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px 22px;
-    color: var(--muted);
-    font-size: 0.95rem;
-    font-weight: 600;
-  }
-  .proofs li {
-    display: flex;
-    gap: 7px;
-    align-items: center;
-  }
-  .proofs :global(svg) {
-    color: var(--accent-ink);
-  }
-  .hero-art {
-    position: relative;
-    height: 640px;
-  }
-  .glow {
-    position: absolute;
-    inset: 6% 0 0 8%;
-    border-radius: 50%;
-    background:
-      radial-gradient(closest-side, color-mix(in srgb, var(--accent) 26%, transparent), transparent),
-      radial-gradient(closest-side at 70% 70%, color-mix(in srgb, var(--gold) 26%, transparent), transparent);
-    filter: blur(20px);
-  }
-  .hero-art :global(.p1) {
-    position: absolute;
-    left: 4%;
-    top: 0;
-    z-index: 2;
-    transform: rotate(-4deg);
-  }
-  .hero-art :global(.p2) {
-    position: absolute;
-    right: 0;
-    top: 52px;
-    transform: rotate(5deg);
-  }
-  @media (max-width: 980px) {
-    .hero-grid {
+  @media (max-width: 900px) {
+    .hero-top {
       grid-template-columns: 1fr;
-    }
-    .hero-art {
-      height: 560px;
-      max-width: 560px;
-      width: 100%;
-      margin: 0 auto;
+      gap: 24px;
     }
   }
-  @media (max-width: 600px) {
-    .hero-art {
-      height: auto;
+
+  /* Les trois stations du trajet d'un message */
+  .route {
+    margin-top: clamp(36px, 5vw, 64px);
+    background: var(--bg-2);
+    border-block: 1px solid var(--line);
+    padding: clamp(28px, 4vw, 52px) 0 clamp(20px, 3vw, 32px);
+  }
+  .stations {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 72px minmax(0, 0.95fr) 72px minmax(0, 1fr);
+    align-items: start;
+  }
+  .st {
+    display: grid;
+    justify-items: center;
+    gap: 16px;
+  }
+  .st-srv {
+    padding-top: 28px;
+    max-width: 340px;
+    width: 100%;
+    justify-self: center;
+  }
+  .cap {
+    text-align: center;
+    font-size: 0.9rem;
+    color: var(--muted);
+    margin: 0;
+    max-width: 34ch;
+  }
+  .cap b {
+    display: block;
+    color: var(--ink);
+    font-weight: 600;
+    font-size: 0.95rem;
+  }
+  .link {
+    align-self: center;
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    margin-top: -60px;
+  }
+  .line {
+    width: 100%;
+    height: 0;
+    border-top: 1.5px dashed var(--line-2);
+    position: relative;
+  }
+  .line::after {
+    content: '';
+    position: absolute;
+    right: -1px;
+    top: -5px;
+    width: 8px;
+    height: 8px;
+    border-top: 1.5px solid var(--accent);
+    border-right: 1.5px solid var(--accent);
+    transform: rotate(45deg);
+  }
+  .tag {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--accent-ink);
+    text-align: center;
+    line-height: 1.2;
+  }
+  .sample {
+    text-align: center;
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin: 28px 0 0;
+  }
+  .toggle {
+    display: none;
+    margin: 0 auto 22px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 4px;
+    width: max-content;
+    max-width: 100%;
+    gap: 4px;
+  }
+  .toggle button {
+    font: 600 0.88rem/1 var(--sans);
+    border: 0;
+    background: none;
+    color: var(--muted);
+    padding: 11px 16px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .toggle button[aria-pressed='true'] {
+    background: var(--ink);
+    color: var(--bg);
+  }
+  @media (max-width: 1000px) {
+    .stations {
+      grid-template-columns: 1fr;
+      gap: 32px;
+    }
+    .st-a,
+    .link {
+      display: none;
+    }
+    .st-srv {
+      padding-top: 0;
+      order: 2;
+    }
+    .route.can-toggle .toggle {
       display: flex;
-      justify-content: center;
-      padding: 10px 0 0;
     }
-    .hero-art :global(.p1) {
-      position: relative;
-      left: auto;
-      transform: none;
-      width: min(290px, 78vw);
-    }
-    .hero-art :global(.p2) {
+    .route.can-toggle[data-view='phone'] .st-srv,
+    .route.can-toggle[data-view='server'] .st-b {
       display: none;
     }
   }
+
+  /* Sections */
+  .sec {
+    padding: clamp(64px, 9vw, 120px) 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .sec-hd {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 40px;
+    align-items: end;
+    margin-bottom: clamp(32px, 5vw, 56px);
+  }
+  .sec-hd h2,
+  .sec-hd .lead {
+    margin: 0;
+  }
+  .sec-hd h2 {
+    max-width: 18ch;
+  }
+  @media (max-width: 820px) {
+    .sec-hd {
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+  }
+  .more {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 28px;
+    font-weight: 600;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .more:hover {
+    color: var(--accent-ink);
+  }
+
+  /* Quatre espaces */
+  .spaces {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px;
+  }
+  @media (max-width: 1000px) {
+    .spaces {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      row-gap: 40px;
+    }
+  }
+  @media (max-width: 520px) {
+    .spaces {
+      grid-template-columns: 1fr;
+    }
+    .tile {
+      aspect-ratio: 1;
+    }
+  }
+  .space h3 {
+    margin: 16px 0 6px;
+  }
   .space p {
     color: var(--muted);
+    font-size: 0.95rem;
     margin: 0;
+  }
+  .tile {
+    aspect-ratio: 4 / 5;
+    border-radius: 22px;
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    overflow: hidden;
+    position: relative;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    font-size: 0.82rem;
+  }
+  .av {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    font: 700 18px/1 var(--display);
+    border: 3px solid var(--bg-2);
+  }
+  .a-i {
+    background: var(--accent);
+  }
+  .a-s {
+    background: #0e0e10;
+  }
+  .t-nous .cover {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 52%;
+    width: 100%;
+    object-fit: cover;
+  }
+  .t-nous .pair {
+    position: relative;
+    margin-top: auto;
+    display: flex;
+  }
+  .t-nous .pair .av + .av {
+    margin-left: -14px;
+  }
+  .couple {
+    margin: 10px 0 2px;
+    font: 700 1.35rem/1.1 var(--display);
+    letter-spacing: -0.02em;
+  }
+  .stat {
+    display: flex;
+    gap: 18px;
+    color: var(--muted);
+    margin-top: 6px;
+    line-height: 1.3;
+  }
+  .stat b {
+    display: block;
+    font: 700 1.35rem/1.1 var(--display);
+    color: var(--ink);
+    letter-spacing: -0.02em;
+  }
+  .t-inst {
+    padding: 0;
+    background: #000;
+    color: #fff;
+  }
+  .t-inst::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 30%;
+    background: linear-gradient(rgb(0 0 0 / 0.45), transparent);
+    z-index: 1;
+  }
+  .t-inst .full {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .t-inst .bars,
+  .t-inst .who,
+  .t-inst .left {
+    position: relative;
+    z-index: 2;
+  }
+  .t-inst .bars {
+    display: flex;
+    gap: 4px;
+    padding: 14px 14px 0;
+  }
+  .t-inst .bars i {
+    height: 3px;
+    flex: 1;
+    border-radius: 2px;
+    background: rgb(255 255 255 / 0.4);
+  }
+  .t-inst .bars i:first-child {
+    background: #fff;
+  }
+  .t-inst .who {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 10px 14px;
+    text-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+  }
+  .t-inst .who .av {
+    width: 28px;
+    height: 28px;
+    font-size: 12px;
+    border-width: 0;
+  }
+  .t-inst .left {
+    margin: auto 14px 14px;
+    background: rgb(0 0 0 / 0.55);
+    border-radius: 999px;
+    padding: 7px 12px;
+    width: max-content;
+  }
+  .t-souv {
+    gap: 10px;
+  }
+  .t-souv > b {
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+  .grid9 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    flex: 1;
+    align-content: start;
+  }
+  .grid9 img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: 6px;
+  }
+  .t-let {
+    justify-content: center;
+    align-items: center;
+  }
+  .letter {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 18px;
+    width: 88%;
+    display: grid;
+    gap: 10px;
+    box-shadow: 0 18px 40px -24px rgb(0 0 0 / 0.35);
+  }
+  .seal {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    display: grid;
+    place-items: center;
+  }
+  .letter b {
+    font: 700 1.05rem/1.2 var(--display);
+    letter-spacing: -0.01em;
+  }
+  .letter small {
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+  .letter i {
+    height: 7px;
+    border-radius: 4px;
+    background: var(--bubble-in);
   }
   .extras {
+    list-style: none;
+    margin: clamp(48px, 6vw, 72px) 0 0;
+    padding: 0;
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 18px;
-    margin-top: 28px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid var(--line);
   }
-  .extras > div {
-    display: flex;
-    gap: 12px;
-    align-items: flex-start;
-    padding: 4px 4px;
+  @media (max-width: 900px) {
+    .extras {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
-  .extras :global(svg) {
-    color: var(--accent-ink);
-    flex: none;
-    margin-top: 3px;
-  }
-  .extras p {
-    margin: 0;
-    color: var(--muted);
-  }
-  .extras strong {
-    color: var(--ink);
-  }
-  @media (max-width: 860px) {
+  @media (max-width: 560px) {
     .extras {
       grid-template-columns: 1fr;
     }
   }
-  .split {
+  .extras li {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 56px;
-    align-items: center;
+    grid-template-columns: 22px minmax(0, 1fr);
+    gap: 14px;
+    padding: 22px 24px 22px 0;
+    border-bottom: 1px solid var(--line);
+    color: var(--accent);
   }
-  .split a {
-    display: inline-flex;
+  .extras b {
+    display: block;
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .extras span {
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+
+  /* Invitation */
+  .invite {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(32px, 6vw, 80px);
     align-items: center;
-    gap: 6px;
-    font-weight: 700;
   }
   @media (max-width: 860px) {
-    .split {
+    .invite {
       grid-template-columns: 1fr;
-      gap: 32px;
     }
+  }
+  .invite h2 {
+    max-width: 16ch;
+  }
+  .invite .lead {
+    margin: 18px 0 0;
   }
   .steps {
     list-style: none;
-    margin: 0;
+    margin: 32px 0 0;
     padding: 0;
-    display: grid;
-    gap: 14px;
+    border-top: 1px solid var(--line);
   }
   .steps li {
-    display: flex;
-    gap: 16px;
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: 20px;
-    padding: 20px;
-    box-shadow: var(--shadow);
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 14px;
+    padding: 18px 0;
+    border-bottom: 1px solid var(--line);
   }
-  .steps p {
-    margin: 2px 0 0;
-    color: var(--muted);
-  }
-  .n {
-    flex: none;
-    width: 36px;
-    height: 36px;
+  .steps span {
+    width: 32px;
+    height: 32px;
     border-radius: 50%;
+    border: 1.5px solid var(--ink);
     display: grid;
     place-items: center;
-    background: var(--accent);
-    color: var(--on-accent);
-    font-weight: 700;
-    font-family: var(--serif);
+    font: 700 0.9rem/1 var(--display);
   }
-  .list h3 {
+  .steps h3 {
+    margin: 4px 0 4px;
+    font-size: 1.05rem;
+  }
+  .steps p {
+    color: var(--muted);
+    font-size: 0.95rem;
+    margin: 0;
+  }
+  .msgcard {
+    margin: 0;
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 28px;
+    padding: clamp(20px, 4vw, 40px);
+    display: grid;
+    gap: 14px;
+    font-size: 0.95rem;
+  }
+  .recv {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px 18px 18px 6px;
+    padding: 14px;
+    max-width: 420px;
+    display: grid;
+    gap: 10px;
+  }
+  .prev {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: 12px;
+    align-items: center;
+    background: var(--bg-2);
+    border-radius: 12px;
+    padding: 10px;
+  }
+  .prev i {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: var(--accent);
+    display: grid;
+    place-items: center;
+  }
+  .prev svg {
+    width: 26px;
+    height: 26px;
+  }
+  .prev b {
+    display: block;
+    font-size: 0.9rem;
+  }
+  .prev small {
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+  .url {
+    color: var(--accent-ink);
+    font-size: 0.85rem;
+    overflow-wrap: anywhere;
+  }
+  .sent {
+    justify-self: end;
+    background: var(--ink);
+    color: var(--bg);
+    border-radius: 18px 18px 6px 18px;
+    padding: 12px 16px;
+    max-width: 340px;
+  }
+  .ok {
     display: flex;
     gap: 10px;
     align-items: center;
-  }
-  .list h3 :global(svg) {
+    font-size: 0.9rem;
     color: var(--muted);
   }
-  .never h3 :global(svg) {
-    color: var(--accent-ink);
+  .ok svg {
+    width: 20px;
+    height: 20px;
+    flex: none;
   }
-  .list ul {
-    margin: 0;
-    padding: 0;
-    list-style: none;
+
+  /* Transparence */
+  .ledger {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    overflow: hidden;
   }
-  .list li {
-    padding: 10px 0 10px 28px;
-    border-top: 1px solid var(--line);
-    position: relative;
+  .ledger > div {
+    padding: clamp(22px, 3vw, 36px);
   }
-  .list li::before {
-    content: '';
-    position: absolute;
-    left: 4px;
-    top: 19px;
-    width: 9px;
-    height: 9px;
+  .ledger > div + div {
+    border-left: 1px solid var(--line);
+    background: var(--bg-2);
+  }
+  @media (max-width: 760px) {
+    .ledger {
+      grid-template-columns: 1fr;
+    }
+    .ledger > div + div {
+      border-left: 0;
+      border-top: 1px solid var(--line);
+    }
+  }
+  .ledger h3 {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 18px;
+  }
+  .ledger h3 i {
+    width: 10px;
+    height: 10px;
     border-radius: 50%;
-    border: 2px solid var(--muted);
+    background: var(--muted);
   }
-  .never {
-    background: linear-gradient(160deg, var(--soft), var(--card) 70%);
-  }
-  .never li::before {
-    border: 0;
+  .ledger > div + div h3 i {
     background: var(--accent);
   }
-  .more {
-    margin: 26px 0 0;
+  .ledger ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
   }
-  .more a {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-weight: 700;
+  .ledger li {
+    padding: 13px 0;
+    border-top: 1px solid var(--line);
   }
-  .promises {
-    gap: 36px 32px;
+
+  /* Engagements */
+  .prom {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid var(--line);
   }
-  .promises p {
+  @media (max-width: 900px) {
+    .prom {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 560px) {
+    .prom {
+      grid-template-columns: 1fr;
+    }
+  }
+  .prom li {
+    padding: 28px 28px 28px 0;
+    border-bottom: 1px solid var(--line);
+    color: var(--accent);
+  }
+  .prom h3 {
+    color: var(--ink);
+    margin: 14px 0 8px;
+  }
+  .prom p {
     color: var(--muted);
+    font-size: 0.95rem;
     margin: 0;
   }
   .honest {
-    margin-top: 44px;
-    background: var(--card);
+    margin-top: 36px;
+    display: grid;
+    grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+    gap: 24px;
+    padding: 24px 28px;
+    border-radius: 20px;
+    background: var(--bg-2);
+    border: 1px solid var(--line);
   }
+  .honest b {
+    font: 700 1.05rem/1.3 var(--display);
+  }
+  .honest p {
+    color: var(--muted);
+    margin: 0;
+  }
+  @media (max-width: 640px) {
+    .honest {
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+  }
+
+  /* Questions */
   .faq {
-    max-width: 820px;
-    border-top: 1px solid var(--line);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+    gap: clamp(32px, 6vw, 80px);
   }
-  .faq details {
+  @media (max-width: 860px) {
+    .faq {
+      grid-template-columns: 1fr;
+    }
+  }
+  .faq .lead {
+    margin-top: 16px;
+  }
+  details {
     border-bottom: 1px solid var(--line);
   }
-  .faq summary {
-    cursor: pointer;
-    list-style: none;
-    padding: 20px 40px 20px 0;
-    font-weight: 700;
-    font-size: 1.1rem;
-    position: relative;
+  details:first-child {
+    border-top: 1px solid var(--line);
   }
-  .faq summary::-webkit-details-marker {
+  summary {
+    list-style: none;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 0;
+    font-weight: 600;
+    font-size: 1.05rem;
+    line-height: 1.35;
+  }
+  summary::-webkit-details-marker {
     display: none;
   }
-  .faq summary::after {
-    content: '';
-    position: absolute;
-    right: 8px;
-    top: 50%;
-    width: 10px;
-    height: 10px;
-    border-right: 2px solid var(--accent-ink);
-    border-bottom: 2px solid var(--accent-ink);
-    transform: translateY(-70%) rotate(45deg);
-    transition: transform 0.2s;
-  }
-  .faq details[open] summary::after {
-    transform: translateY(-30%) rotate(225deg);
-  }
-  .faq p {
+  summary::after {
+    content: '+';
+    font-weight: 400;
+    font-size: 1.5rem;
+    line-height: 1;
     color: var(--muted);
-    padding-right: 40px;
   }
+  details[open] summary::after {
+    content: '−';
+  }
+  details p {
+    padding: 0 40px 22px 0;
+    color: var(--muted);
+    margin: 0;
+  }
+
+  /* Appel final */
   .final {
-    padding: clamp(64px, 9vw, 112px) 0;
-    background:
-      radial-gradient(50% 80% at 50% 0%, color-mix(in srgb, var(--accent) 14%, transparent), transparent),
-      var(--bg);
-    border-top: 1px solid var(--line);
-    text-align: center;
+    background: var(--accent);
+    color: #fff;
+    padding: clamp(64px, 9vw, 120px) 0;
   }
-  .final-inner .lead {
-    margin: 0 auto;
+  .final .wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    gap: 40px;
+    align-items: end;
   }
-  .final-icon {
-    margin: 0 auto 22px;
-    border-radius: 22px;
-    box-shadow: var(--shadow);
+  .final h2 {
+    font-size: clamp(2.5rem, 5.4vw, 4.4rem);
+    font-weight: 800;
+    max-width: 12ch;
+    margin: 0;
+  }
+  .final-side {
+    display: grid;
+    gap: 22px;
+  }
+  .final-side p {
+    margin: 0;
+    font-size: 1.08rem;
+    max-width: 46ch;
+  }
+  .ghost-light {
+    color: #fff;
+    border-color: rgb(255 255 255 / 0.55);
+  }
+  .ghost-light:hover {
+    border-color: #fff;
+  }
+  @media (max-width: 820px) {
+    .final .wrap {
+      grid-template-columns: 1fr;
+    }
   }
 </style>

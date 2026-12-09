@@ -1,6 +1,6 @@
 # Suivi FouLove
 
-## État actuel (25 nov. 2026)
+## État actuel (9 déc. 2026)
 - Test fermé Google Play. Dernier AAB : **1.0.0+5** (`~/Desktop/FouLove-1.0.0-build5.aab`) : audit de sécurité,
   appairage par lien, vue unique, panneau émojis. Ordre de sortie : site (`vercel deploy --prod`, pour les liens
   d'app) → AAB sur Play → `git push` (le rapport d'audit devient public) → plus tard couper « Allow public access »
@@ -8,6 +8,16 @@
 - Fonctionne : messages chiffrés, photos/vidéos/vocaux, instants, lettres, souvenirs, sauvegarde, thème.
 - Ajouté dans 1.0.0+3 / +4 : stickers (pack de 2 037 sur R2 + import + favoris), modification 15 min,
   réponses façon WhatsApp avec saut au message, albums photo, aperçu avant envoi, galerie Android, nouveau thème.
+- (9 déc.) Test fermé de 14 jours terminé (plus de 15 testeurs : famille, amis, couples, communautés). Réponses au
+  formulaire « Demander l'accès à la production » prêtes : `docs/play/production/index.html` (anglais + traduction, 300 caractères max par champ,
+  phrases « à vérifier » à relire). Ensuite : réponse de Google sous ~7 jours, puis version Production (reprendre la 1.0.0+5).
+
+- (9 déc.) **Site refait** (direction « Clarté », maquette `design/site-2026/a-clarte.html`, choisie contre
+  `b-nuit.html`) : blanc, encre noire, un seul rouge `#e0123a`, Inter Tight + Inter (`@fontsource-variable`,
+  Fraunces et Atkinson retirées). Accueil : trajet d'un message téléphone d'Inès → serveur (bruit chiffré,
+  `ServerLog.astro`) → téléphone de Sami (`ChatPhone.astro`, données `src/data/demo.ts`, photos `public/img/demo/`),
+  bascule sur téléphone. Pages de texte (`Doc.astro`), en-tête, pied, page d'invitation, image de partage refaites.
+  Bouton Play : `playLive` dans `site/src/site.ts` (à passer à `true` à la sortie).
 
 ## Retours testeurs
 ### Corrigés
@@ -47,6 +57,7 @@
 - Stickers trop grands → 1/3 de la largeur (160 px max), heure dessous en pastille (`_StickerBubble`).
 ### En cours
 - (aucun)
+
 ### À faire / à vérifier
 - Vérifier sur un vrai téléphone la réception d'un sticker et d'une modification (testé seulement côté envoi).
 - Une fois vu : en-tête « hors ligne » après démarrage à froid de l'émulateur, réglé par une relance de l'app. Cause non cherchée.
@@ -84,5 +95,5 @@ Rapport : `docs/revue/2026-11-revue-securite.md` ; `docs/SECURITY.md` passé en 
 - Bibliothèque de stickers dans la base SQLCipher du téléphone, non sauvegardée pour l'instant.
 
 ## Prochaines étapes
-- Attendre la validation de la 1.0.0+4 et les retours testeurs.
+- Envoyer la demande d'accès à la production (9 déc.), attendre la réponse de Google, puis publier en Production.
 - Possible : inclure la bibliothèque de stickers dans la sauvegarde ; animations dans la grille du pack (miniatures fixes aujourd'hui).

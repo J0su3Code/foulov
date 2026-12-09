@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FouLove maquette A</title>
+<meta name="claude:search" content="Maquette A du site FouLove, direction claire et précise : fond blanc, typographie Inter Tight noire et un seul rouge. En haut, le trajet d'un message entre deux téléphones et le serveur, qui ne reçoit que du texte chiffré. Page d'accueil complète : espaces de l'app, invitation, transparence, engagements, questions, appel final et pied de page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE work : une entreprise de sécurité sérieuse, calme, sans effets
+   IDEA le trajet réel d'un message : téléphone d'Inès → serveur → téléphone de Sami, montré tel quel
+   PICTURE les trois stations côte à côte : deux téléphones lisibles, au milieu ce que le serveur reçoit (du bruit)
+   COLOUR blanc pur, encre presque noire, gris neutres, un seul rouge « cœur » qui ne sert qu'à l'essentiel
+   TYPE Inter Tight 700-800 serré pour les titres, Inter pour le texte, une mono seulement pour le chiffré
+   LAYOUT titre en travers en haut, puis la bande des trois stations sur toute la largeur ; téléphone : titre, un seul téléphone + bascule */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0b0b0c);--ink:light-dark(#0e0e10,#f4f4f5);--mute:light-dark(#5b5b63,#a3a3ad);
+--line:light-dark(#e6e6ea,#27272c);--soft:light-dark(#f4f4f6,#141416);--card:light-dark(#ffffff,#1a1a1d);
+--red:light-dark(#e0123a,#ff3d5e);--red-ink:light-dark(#c20e31,#ff6b84);--on-red:#fff;
+--in:light-dark(#efeff2,#232327);--disp:"Inter Tight",system-ui,sans-serif;--text:"Inter",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--text);overflow-x:clip;-webkit-font-smoothing:antialiased}
+img{max-width:100%;display:block}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(5vw,16px)}
+h1,h2,h3{font-family:var(--disp);letter-spacing:-.025em;line-height:1.05;margin:0}
+h1{font-size:clamp(2.6rem,6.4vw,5.4rem);font-weight:800;max-width:14ch}
+h2{font-size:clamp(2rem,3.6vw,3rem);font-weight:700;max-width:18ch}
+h3{font-size:1.15rem;font-weight:700;letter-spacing:-.01em;line-height:1.25}
+p{margin:0}
+.lead{font-size:clamp(1.05rem,1.4vw,1.25rem);color:var(--mute);max-width:52ch}
+.mute{color:var(--mute)}
+.memo{background:var(--ink);color:var(--bg);font-size:13px;text-align:center;padding:7px 16px}
+/* navigation */
+.nav{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:28px;height:64px}
+.logo{display:flex;align-items:center;gap:10px;font:700 1.2rem/1 var(--disp);letter-spacing:-.02em;text-decoration:none}
+.logo svg{width:28px;height:28px}
+.links{display:flex;gap:24px;margin-left:auto;font-size:15px}
+.links a{text-decoration:none;color:var(--mute)}
+.links a:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;gap:10px;font:600 15px/1 var(--text);text-decoration:none;border-radius:999px;padding:13px 22px;border:1px solid transparent;white-space:nowrap}
+.btn.red{background:var(--red);color:var(--on-red)}
+.btn.red:hover{background:var(--red-ink)}
+.btn.line{border-color:var(--line);color:var(--ink)}
+.btn.line:hover{border-color:var(--ink)}
+.btn.sm{padding:10px 16px;font-size:14px}
+.btn svg{width:18px;height:18px}
+@media(max-width:760px){.links{display:none}.nav .btn{margin-left:auto}}
+/* hero */
+.hero{padding-block:clamp(40px,7vw,88px) 0}
+.hero-top{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:40px;align-items:end}
+.hero-side{display:grid;gap:22px;padding-bottom:6px}
+.ctas{display:flex;gap:12px;flex-wrap:wrap}
+@media(max-width:900px){.hero-top{grid-template-columns:1fr}}
+/* les trois stations */
+.route{margin-top:clamp(36px,5vw,64px);background:var(--soft);border-block:1px solid var(--line);padding-block:clamp(28px,4vw,48px)}
+.stations{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.95fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:start}
+.st{display:grid;justify-items:center;gap:14px}
+.st-cap{text-align:center;font-size:14px;color:var(--mute)}
+.st-cap b{display:block;color:var(--ink);font:600 15px/1.3 var(--text)}
+.toggle{display:none;margin:0 auto 20px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px;width:max-content;gap:4px}
+.toggle button{font:600 14px/1 var(--text);border:0;background:none;color:var(--mute);padding:10px 16px;border-radius:999px;cursor:pointer}
+.toggle button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+@media(max-width:900px){
+ .toggle{display:flex}
+ .stations{grid-template-columns:1fr}
+ .st.ines{display:none}
+ .route[data-view=sami] .st.server{display:none}
+ .route[data-view=server] .st.sami{display:none}
+}
+/* téléphone */
+.phone{width:min(100%,300px);aspect-ratio:9/19;border-radius:46px;background:#0c0c0e;padding:9px;box-shadow:0 0 0 1px #2a2a2e,0 30px 60px -30px rgb(0 0 0/.45)}
+.scr{height:100%;border-radius:38px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column;font-size:13.5px;line-height:1.4;position:relative}
+.sb{display:flex;justify-content:space-between;align-items:center;padding:12px 22px 6px;font:600 12.5px/1 var(--text)}
+.sb i{display:flex;gap:5px;align-items:center}
+.sb svg{height:11px;width:auto;fill:currentColor}
+.cam{position:absolute;top:11px;left:50%;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#0c0c0e}
+.hd{display:flex;align-items:center;gap:10px;padding:8px 14px 10px;border-bottom:1px solid var(--line)}
+.hd svg.back{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:700 14px/1 var(--disp);color:#fff;flex:none;background-size:cover;background-position:center}
+.hd b{display:block;font:600 15px/1.2 var(--text)}
+.hd small{color:var(--mute);font-size:12px}
+.e2e{display:flex;justify-content:center;align-items:center;gap:6px;margin:10px auto 4px;font-size:11.5px;color:var(--mute);background:var(--soft);border-radius:8px;padding:5px 10px;width:max-content;max-width:90%}
+.e2e svg{width:11px;height:11px;fill:currentColor}
+.feed{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:5px;padding:6px 10px;justify-content:flex-end}
+.day{align-self:center;font-size:11.5px;color:var(--mute);margin:4px 0}
+.b{max-width:80%;padding:7px 10px 6px;border-radius:18px;position:relative}
+.b.in{background:var(--in);align-self:flex-start;border-bottom-left-radius:6px}
+.b.out{background:var(--red);color:#fff;align-self:flex-end;border-bottom-right-radius:6px}
+.b time{display:inline-flex;gap:3px;align-items:center;float:right;font-size:10.5px;opacity:.72;margin:6px 0 -2px 10px}
+.b time svg{width:14px;height:9px;fill:none;stroke:currentColor;stroke-width:1.6}
+.b.ph{padding:3px;width:60%}
+.b.ph img{border-radius:15px;aspect-ratio:1;object-fit:cover;width:100%}
+.b.ph time{position:absolute;right:10px;bottom:8px;color:#fff;opacity:1;text-shadow:0 1px 2px rgb(0 0 0/.5);margin:0}
+.react{position:absolute;left:10px;bottom:-9px;background:var(--card);border:1px solid var(--line);border-radius:999px;font-size:11px;padding:1px 6px;color:var(--red)}
+.voice{display:flex;align-items:center;gap:8px;min-width:180px}
+.voice .pl{width:26px;height:26px;border-radius:50%;background:var(--ink);display:grid;place-items:center;flex:none}
+.b.out .voice .pl{background:#fff}
+.voice .pl svg{width:10px;height:10px;fill:var(--bg)}
+.b.out .voice .pl svg{fill:var(--red)}
+.wave{display:flex;align-items:center;gap:2px;height:22px;flex:1}
+.wave i{width:2.5px;border-radius:2px;background:currentColor;opacity:.55}
+.cmp{display:flex;gap:8px;align-items:center;padding:8px 10px 14px}
+.cmp span{flex:1;border:1px solid var(--line);border-radius:999px;padding:9px 14px;color:var(--mute)}
+.cmp b{width:36px;height:36px;border-radius:50%;background:var(--red);display:grid;place-items:center;flex:none}
+.cmp b svg{width:16px;height:16px;fill:#fff}
+/* serveur */
+.server{width:100%;max-width:340px;justify-self:center}
+.srv{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;width:100%}
+.srv-hd{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line);font:600 14px/1.2 var(--text)}
+.srv-hd small{font-weight:500;color:var(--mute);font-size:12px}
+.env{padding:12px 16px;border-bottom:1px solid var(--line);display:grid;gap:6px}
+.env:last-child{border-bottom:0}
+.env-m{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);gap:8px}
+.env-m b{color:var(--ink);font-weight:600}
+.env code{font:400 11.5px/1.45 var(--mono);color:var(--mute);overflow-wrap:anywhere;display:block;max-height:3em;overflow:hidden}
+.arrow{display:flex;justify-content:center;gap:8px;align-items:center;font-size:13px;color:var(--mute)}
+.arrow svg{width:18px;height:18px;stroke:var(--red);fill:none;stroke-width:2}
+/* sections */
+.sec{padding-block:clamp(64px,9vw,120px);border-bottom:1px solid var(--line)}
+.sec-hd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:end;margin-bottom:clamp(32px,5vw,56px)}
+@media(max-width:820px){.sec-hd{grid-template-columns:1fr;gap:16px}}
+.spaces{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+@media(max-width:1000px){.spaces{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.spaces{grid-template-columns:1fr}}
+.space{display:grid;gap:14px;align-content:start}
+.tile{aspect-ratio:4/5;border-radius:24px;background:var(--soft);border:1px solid var(--line);overflow:hidden;position:relative;padding:18px;display:flex;flex-direction:column}
+.space p{color:var(--mute);font-size:15px}
+.t-nous .cover{position:absolute;inset:0 0 46% 0;background:url(../_photos/w_129.jpg) center/cover}
+.t-nous .pair{position:relative;margin-top:auto;display:flex}
+.t-nous .pair .av{width:52px;height:52px;border:3px solid var(--soft);font-size:18px}
+.t-nous .pair .av+.av{margin-left:-14px}
+.t-nous h4{margin:10px 0 2px;font:700 22px/1.1 var(--disp);letter-spacing:-.02em}
+.stat{display:flex;gap:18px;font-size:13px;color:var(--mute);margin-top:8px}
+.stat b{display:block;font:700 22px/1 var(--disp);color:var(--ink);letter-spacing:-.02em}
+.t-inst{padding:0;background:#000 url(../_photos/t_815.jpg) center/cover}
+.t-inst .bars{display:flex;gap:4px;padding:14px 14px 0}
+.t-inst .bars i{height:3px;flex:1;border-radius:2px;background:rgb(255 255 255/.4)}
+.t-inst .bars i:first-child{background:#fff}
+.t-inst .who{display:flex;gap:8px;align-items:center;padding:10px 14px;color:#fff;font-size:13px}
+.t-inst .who .av{width:28px;height:28px;font-size:12px}
+.t-inst .left{margin-top:auto;margin:auto 14px 14px;background:rgb(0 0 0/.55);color:#fff;border-radius:999px;padding:7px 12px;font-size:12.5px;width:max-content}
+.t-souv{gap:10px}
+.t-souv b{font:600 14px/1 var(--text)}
+.grid9{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;flex:1}
+.grid9 i{border-radius:6px;background-size:cover;background-position:center}
+.t-let{justify-content:center;align-items:center}
+.letter{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;width:88%;display:grid;gap:10px;box-shadow:0 18px 40px -24px rgb(0 0 0/.35)}
+.letter .lock{width:38px;height:38px;border-radius:50%;background:var(--red);display:grid;place-items:center}
+.letter .lock svg{width:16px;height:16px;fill:#fff}
+.letter b{font:700 17px/1.2 var(--disp);letter-spacing:-.01em}
+.letter small{color:var(--mute);font-size:12.5px}
+.letter .ln{height:7px;border-radius:4px;background:var(--in)}
+/* invitation */
+.invite{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,6vw,80px);align-items:center}
+@media(max-width:860px){.invite{grid-template-columns:1fr}}
+.steps{display:grid;gap:0;margin-top:32px;border-top:1px solid var(--line)}
+.step{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;padding:18px 0;border-bottom:1px solid var(--line)}
+.step span{width:32px;height:32px;border-radius:50%;border:1.5px solid var(--ink);display:grid;place-items:center;font:700 14px/1 var(--disp)}
+.step p{color:var(--mute);font-size:15px}
+.msgcard{background:var(--soft);border:1px solid var(--line);border-radius:28px;padding:clamp(20px,4vw,40px);display:grid;gap:14px}
+.msgcard .in2{background:var(--card);border:1px solid var(--line);border-radius:18px 18px 18px 6px;padding:14px;max-width:420px;display:grid;gap:10px}
+.prev{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;align-items:center;background:var(--soft);border-radius:12px;padding:10px}
+.prev i{width:48px;height:48px;border-radius:12px;background:var(--red);display:grid;place-items:center}
+.prev i svg{width:24px;height:24px}
+.prev b{display:block;font-size:14px}
+.prev small{color:var(--mute);font-size:12.5px}
+.url{color:var(--red-ink);font-size:13.5px;overflow-wrap:anywhere}
+.opened{justify-self:end;background:var(--ink);color:var(--bg);border-radius:18px 18px 6px 18px;padding:12px 16px;font-size:14.5px;max-width:340px}
+.chk{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--mute)}
+.chk svg{width:20px;height:20px;flex:none}
+/* transparence */
+.ledger{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border:1px solid var(--line);border-radius:24px;overflow:hidden}
+.ledger>div{padding:clamp(20px,3vw,36px)}
+.ledger>div+div{border-left:1px solid var(--line);background:var(--soft)}
+@media(max-width:760px){.ledger{grid-template-columns:1fr}.ledger>div+div{border-left:0;border-top:1px solid var(--line)}}
+.ledger h3{display:flex;gap:10px;align-items:center;margin-bottom:18px}
+.ledger h3 i{width:10px;height:10px;border-radius:50%;background:var(--mute)}
+.ledger>div+div h3 i{background:var(--red)}
+.ledger ul{list-style:none;margin:0;padding:0}
+.ledger li{padding:13px 0;border-top:1px solid var(--line);font-size:15.5px}
+/* engagements */
+.prom{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:1px solid var(--line)}
+@media(max-width:900px){.prom{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.prom{grid-template-columns:1fr}}
+.prom div{padding:28px 28px 28px 0;border-bottom:1px solid var(--line);display:grid;gap:8px;align-content:start}
+.prom svg{width:26px;height:26px;stroke:var(--red);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;margin-bottom:6px}
+.prom p{color:var(--mute);font-size:15px}
+.honest{margin-top:36px;display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:24px;padding:24px 28px;border-radius:20px;background:var(--soft);border:1px solid var(--line)}
+.honest b{font:700 17px/1.3 var(--disp)}
+.honest p{color:var(--mute)}
+@media(max-width:640px){.honest{grid-template-columns:1fr;gap:8px}}
+/* faq */
+.faq{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:clamp(32px,6vw,80px)}
+@media(max-width:860px){.faq{grid-template-columns:1fr}}
+details{border-bottom:1px solid var(--line)}
+details:first-child{border-top:1px solid var(--line)}
+summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:16px;padding:20px 0;font:600 17px/1.35 var(--text)}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font:400 24px/1 var(--text);color:var(--mute)}
+details[open] summary::after{content:"−"}
+details p{padding:0 40px 22px 0;color:var(--mute)}
+/* fin */
+.final{background:var(--red);color:#fff;padding-block:clamp(64px,9vw,120px)}
+.final .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:40px;align-items:end}
+.final h2{font-size:clamp(2.4rem,5.4vw,4.4rem);max-width:12ch}
+.final p{opacity:.9;max-width:44ch;font-size:1.1rem}
+.final .btn{background:#fff;color:#0e0e10}
+.final .btn.ghost{background:transparent;color:#fff;border-color:rgb(255 255 255/.5)}
+@media(max-width:820px){.final .wrap{grid-template-columns:1fr}}
+footer{padding-block:56px 40px;font-size:14px}
+.foot{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr));gap:32px}
+@media(max-width:820px){.foot{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.foot b{display:block;margin-bottom:12px;font-weight:600}
+.foot a{display:block;color:var(--mute);text-decoration:none;padding:3px 0}
+.foot a:hover{color:var(--ink)}
+.legal{margin-top:48px;padding-top:24px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;color:var(--mute)}
+@media(prefers-reduced-motion:no-preference){.env.new{animation:drop .7s cubic-bezier(.2,.8,.2,1) both}@keyframes drop{from{opacity:0;transform:translateY(-10px)}}}
+</style>
+</head>
+<body>
+<div class="memo">Maquette A « Clarté » : textes réels du site, Inès et Sami sont les comptes de démonstration.</div>
+
+<nav class="nav"><div class="wrap">
+  <a class="logo" href="#"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="var(--red)"/><path d="M16 23.5s-7-4.3-7-9.2A3.9 3.9 0 0 1 16 12a3.9 3.9 0 0 1 7 2.3c0 4.9-7 9.2-7 9.2z" fill="#fff"/></svg>FouLove</a>
+  <div class="links"><a href="#">Guide</a><a href="#securite">Sécurité</a><a href="#transparence">Confidentialité</a><a href="#faq">Aide</a></div>
+  <a class="btn red sm" href="#telecharger">Télécharger</a>
+</div></nav>
+
+<header class="hero">
+  <div class="wrap hero-top">
+    <h1>Vos messages ne regardent que vous deux.</h1>
+    <div class="hero-side">
+      <p class="lead">FouLove est la messagerie privée des couples. Messages, photos, vocaux, instants et lettres sont chiffrés sur votre téléphone et ne se lisent que sur celui de votre amour. Pas même par nous.</p>
+      <div class="ctas">
+        <a class="btn red" href="#telecharger"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 2.7v18.6c0 .4.4.6.7.4L20.3 12.9c.4-.2.4-.7 0-.9L4.7 2.3c-.3-.2-.7 0-.7.4z"/></svg>Télécharger sur Google Play</a>
+        <a class="btn line" href="#securite">Comment c'est protégé</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="route" id="route" data-view="sami">
+    <div class="wrap">
+      <div class="toggle" role="group" aria-label="Choisir la vue">
+        <button type="button" data-v="sami" aria-pressed="true">Sur le téléphone</button>
+        <button type="button" data-v="server" aria-pressed="false">Sur notre serveur</button>
+      </div>
+      <div class="stations">
+        <div class="st ines"><div class="phone" id="p-ines"></div><p class="st-cap"><b>Le téléphone d'Inès</b>Montréal, 16 h 43</p></div>
+        <div class="st server">
+          <div class="srv">
+            <div class="srv-hd"><span>Notre serveur</span><small>ce qu'il reçoit</small></div>
+            <div id="srv"></div>
+          </div>
+          <div class="arrow"><svg viewBox="0 0 24 24"><path d="M4 12h16m-5-5 5 5-5 5"/></svg>Il transmet, sans pouvoir lire</div>
+          <p class="st-cap"><b>Ni prénoms, ni texte, ni photos</b>Seulement l'heure d'envoi et une taille arrondie.</p>
+        </div>
+        <div class="st sami"><div class="phone" id="p-sami"></div><p class="st-cap"><b>Le téléphone de Sami</b>Lyon, 22 h 43</p></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section class="sec" id="app"><div class="wrap">
+  <div class="sec-hd">
+    <h2>Une messagerie, pas un réseau social.</h2>
+    <p class="lead">Ni fil, ni abonnés, ni inconnus. Seulement vous deux, et ce que vous construisez ensemble, rangé en quatre espaces.</p>
+  </div>
+  <div class="spaces">
+    <div class="space">
+      <div class="tile t-nous"><div class="cover"></div>
+        <div class="pair"><span class="av" style="background:#e0123a">I</span><span class="av" style="background:#0e0e10">S</span></div>
+        <h4>Inès et Sami</h4>
+        <div class="stat"><span><b>1 419</b>jours ensemble</span><span><b>42</b>jours avant vos 4 ans</span></div>
+      </div>
+      <h3>Nous</h3><p>Votre profil de couple : photo à deux, rencontre, anniversaires et étapes, de la première semaine à vos 50 ans.</p>
+    </div>
+    <div class="space">
+      <div class="tile t-inst"><div class="bars"><i></i><i></i></div><div class="who"><span class="av" style="background:#e0123a">I</span>Inès · il y a 3 h</div><span class="left">Visible encore 21 h</span></div>
+      <h3>Instants</h3><p>Une photo, une vidéo ou un mot, visible 24 heures, pour vous deux seulement.</p>
+    </div>
+    <div class="space">
+      <div class="tile t-souv"><b>Novembre 2026</b><div class="grid9" id="grid9"></div></div>
+      <h3>Souvenirs</h3><p>Tout ce que vous vous envoyez, rangé mois par mois, avec vos albums partagés et vos vocaux.</p>
+    </div>
+    <div class="space">
+      <div class="tile t-let"><div class="letter">
+        <span class="lock"><svg viewBox="0 0 24 24"><path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z"/></svg></span>
+        <b>Pour nos 4 ans</b><small>Capsule de Sami · s'ouvre le 20 janvier 2027</small>
+        <i class="ln"></i><i class="ln" style="width:82%"></i><i class="ln" style="width:64%"></i>
+      </div></div>
+      <h3>Lettres</h3><p>Des lettres longues à lire au calme, et des capsules qui ne s'ouvrent qu'au jour choisi.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec"><div class="wrap invite">
+  <div>
+    <h2>Invitez votre amour, même à 6 000 km.</h2>
+    <p class="lead" style="margin-top:18px">Envoyez l'invitation par la messagerie que vous utilisez déjà. Vos téléphones vérifient tout seuls qu'ils parlent l'un à l'autre, et à personne d'autre.</p>
+    <div class="steps">
+      <div class="step"><span>1</span><div><h3>Créez votre bulle</h3><p>Connectez-vous avec Google ou un code reçu par e-mail. Pas de numéro de téléphone.</p></div></div>
+      <div class="step"><span>2</span><div><h3>Envoyez le lien</h3><p>Par SMS, e-mail ou n'importe quelle messagerie. Il sert une seule fois et expire après 24 heures.</p></div></div>
+      <div class="step"><span>3</span><div><h3>Votre bulle est née</h3><p>Votre amour touche le lien, l'app s'ouvre, les clés sont vérifiées. Ensemble, un QR code suffit.</p></div></div>
+    </div>
+  </div>
+  <div class="msgcard" aria-label="Exemple d'invitation reçue">
+    <div class="in2">
+      <span>Je t'ai créé une place dans FouLove 💞</span>
+      <div class="prev"><i><svg viewBox="0 0 32 32"><path d="M16 23.5s-7-4.3-7-9.2A3.9 3.9 0 0 1 16 12a3.9 3.9 0 0 1 7 2.3c0 4.9-7 9.2-7 9.2z" fill="#fff"/></svg></i><div><b>Sami t'invite dans sa bulle</b><small>foulove.josuecode.com</small></div></div>
+      <span class="url">https://foulove.josuecode.com/rejoindre/#2.k7Q4…</span>
+    </div>
+    <div class="opened">J'ai touché le lien, FouLove s'est ouvert tout seul.</div>
+    <div class="chk"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="var(--red)"/><path d="m7.5 12.3 3 3 6-6.3" stroke="#fff" stroke-width="2.2" fill="none"/></svg>Clés de Sami vérifiées à l'ouverture du lien</div>
+  </div>
+</div></section>
+
+<section class="sec" id="transparence"><div class="wrap">
+  <div class="sec-hd">
+    <h2>Ce que nos serveurs voient. Et ce qu'ils ne verront jamais.</h2>
+    <p class="lead">Pour acheminer un message, il faut savoir à qui il va. Voici, sans détour, tout ce que nous voyons.</p>
+  </div>
+  <div class="ledger">
+    <div><h3><i></i>Ce que nous voyons</h3><ul>
+      <li>Votre adresse e-mail (ou votre compte Google), pour vous connecter</li>
+      <li>Que vos deux comptes forment un couple, pour acheminer vos messages</li>
+      <li>L'heure d'envoi et la taille arrondie des contenus chiffrés</li>
+      <li>Quand l'app est ouverte et quand vous écrivez, désactivable</li></ul></div>
+    <div><h3><i></i>Ce que nous ne voyons jamais</h3><ul>
+      <li>Vos messages, vos vocaux, vos réactions</li>
+      <li>Vos photos, vidéos, légendes et albums</li>
+      <li>Vos instants, vos lettres, vos capsules</li>
+      <li>Vos prénoms, surnoms, bio, dates et anniversaires</li></ul></div>
+  </div>
+</div></section>
+
+<section class="sec" id="securite"><div class="wrap">
+  <div class="sec-hd">
+    <h2>Des promesses que l'on peut vérifier.</h2>
+    <p class="lead">Notre conception, nos limites et notre code sont publics. Chacun peut contrôler ce que l'app fait vraiment.</p>
+  </div>
+  <div class="prom">
+    <div><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></svg><h3>Aucune publicité, aucun traceur</h3><p>Ni dans l'app, ni sur ce site. Nous ne vendons rien sur vous et ne mesurons pas vos visites.</p></div>
+    <div><svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="m4 4 16 16"/></svg><h3>Ni numéro, ni carnet d'adresses</h3><p>FouLove ne demande pas votre numéro et n'accède ni à vos contacts, ni à votre position.</p></div>
+    <div><svg viewBox="0 0 24 24"><path d="m8 7-5 5 5 5m8-10 5 5-5 5"/></svg><h3>Un code ouvert à tous</h3><p>Tout le code est public, sous licence AGPL-3.0, sur GitHub.</p></div>
+    <div><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9m-3 3 3 3m-6 0 2 2"/></svg><h3>Vos clés restent chez vous</h3><p>Elles sont créées sur votre téléphone et n'en sortent jamais. Nous ne pouvons rien déchiffrer.</p></div>
+    <div><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/></svg><h3>Tout effacer, quand vous voulez</h3><p>Fermez votre bulle ou supprimez votre compte, dans l'app ou depuis ce site. Le contenu est effacé de nos serveurs.</p></div>
+    <div><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><h3>Des outils éprouvés</h3><p>Le protocole Signal, avec protection post-quantique, et des bibliothèques reconnues. Rien d'inventé.</p></div>
+  </div>
+  <div class="honest"><b>Ce que nous ne dirons pas</b><p>FouLove n'a pas encore fait l'objet d'un audit de sécurité indépendant. Tant que ce n'est pas le cas, nous ne prétendrons pas être « plus sûrs que » qui que ce soit. <a href="#">Lire notre conception de la sécurité</a>.</p></div>
+</div></section>
+
+<section class="sec" id="faq"><div class="wrap faq">
+  <div><h2>Bon à savoir.</h2><p class="lead" style="margin-top:16px">Une autre question ? Écrivez-nous à <a href="mailto:hello@josuecode.com">hello@josuecode.com</a>.</p></div>
+  <div>
+    <details open><summary>Est-ce que FouLove est gratuite ?</summary><p>Oui. Il n'y a ni publicité, ni abonnement, ni achat dans l'app.</p></details>
+    <details><summary>Et si je change de téléphone ?</summary><p>Deux solutions : votre sauvegarde chiffrée, avec votre phrase de 24 mots, ou la récupération depuis le téléphone de votre amour, qui accepte sur son écran.</p></details>
+    <details><summary>Et si nous perdons nos deux téléphones ?</summary><p>Sans votre phrase de 24 mots, vos échanges sont perdus. Personne ne peut les récupérer, pas même nous : c'est le prix d'une vraie confidentialité.</p></details>
+    <details><summary>FouLove existe-t-elle sur iPhone ?</summary><p>Pas encore. Android d'abord, l'iPhone ensuite.</p></details>
+    <details><summary>Puis-je l'utiliser avec plusieurs personnes ?</summary><p>Non. Une bulle réunit exactement deux personnes. Pas de groupes, pas de recherche de profils, pas d'inconnus.</p></details>
+    <details><summary>À partir de quel âge ?</summary><p>FouLove s'adresse aux personnes de 16 ans et plus.</p></details>
+  </div>
+</div></section>
+
+<section class="final" id="telecharger"><div class="wrap">
+  <h2>Votre bulle vous attend.</h2>
+  <div style="display:grid;gap:22px">
+    <p>Gratuite, sans publicité, sur Android. L'iPhone arrive ensuite.</p>
+    <div class="ctas"><a class="btn" href="#">Télécharger sur Google Play</a><a class="btn ghost" href="#">Lire le guide</a></div>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <div class="foot">
+    <div><a class="logo" href="#" style="color:var(--ink)"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="var(--red)"/><path d="M16 23.5s-7-4.3-7-9.2A3.9 3.9 0 0 1 16 12a3.9 3.9 0 0 1 7 2.3c0 4.9-7 9.2-7 9.2z" fill="#fff"/></svg>FouLove</a><p class="mute" style="margin-top:14px;max-width:30ch">La messagerie privée des couples, chiffrée de bout en bout.</p></div>
+    <div><b>L'app</b><a href="#">Guide</a><a href="#">Sécurité</a><a href="#">Aide</a><a href="#">GitHub</a></div>
+    <div><b>Vos données</b><a href="#">Confidentialité</a><a href="#">Supprimer mon compte</a><a href="#">Sécurité des enfants</a></div>
+    <div><b>Légal</b><a href="#">Conditions</a><a href="#">Mentions légales</a><a href="mailto:hello@josuecode.com">hello@josuecode.com</a></div>
+  </div>
+  <div class="legal"><span>© 2026 FouLove · Boinzemwendé Josué Ouedraogo</span><span>Code sous licence AGPL-3.0</span></div>
+</div></footer>
+
+<script>
+{
+const ph = (n) => '../_photos/' + n;
+// Conversation : heures en UTC (minutes), décalages Montréal −5 h et Lyon +1 h.
+const msgs = [
+  { from: 'ines', t: 'text', text: 'Je suis allée au lac cet après-midi. Il ne manquait que toi.', at: 21 * 60 + 38, size: '1 Ko' },
+  { from: 'ines', t: 'photo', src: ph('s_1011.jpg'), at: 21 * 60 + 38, size: '256 Ko', react: '♥' },
+  { from: 'sami', t: 'text', text: 'Tu rames mieux que moi de toute façon.', at: 21 * 60 + 40, size: '1 Ko' },
+  { from: 'ines', t: 'voice', len: '0:21', at: 21 * 60 + 41, size: '32 Ko' },
+  { from: 'sami', t: 'text', text: 'Dans 15 jours je suis là. Et c’est moi qui rame.', at: 21 * 60 + 43, size: '1 Ko' },
+];
+const hh = (m) => { m = (m + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+let seed = 20261209;
+const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+const noise = (n) => Array.from({ length: n }, () => B64[Math.floor(rnd() * 64)]).join('');
+const waves = Array.from({ length: 30 }, (_, i) => 5 + Math.round(16 * Math.abs(Math.sin(i * 1.7) * Math.cos(i * .45))));
+const tick = '<svg viewBox="0 0 16 10"><path d="m1 5 3 3 5-6M7 8l1 0 5-6"/></svg>';
+const icons = '<svg viewBox="0 0 18 12"><path d="M1 11h2V8H1zm4 0h2V6H5zm4 0h2V3H9zm4 0h2V0h-2z"/></svg><svg viewBox="0 0 24 12"><rect x="1" y="1" width="19" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="3" y="3" width="13" height="6" rx="1"/><rect x="21" y="4" width="2" height="4" rx="1"/></svg>';
+
+function phone(viewer) {
+  const off = viewer === 'ines' ? -300 : 60;
+  const other = viewer === 'ines' ? { n: 'Sami', c: '#0e0e10' } : { n: 'Inès', c: '#e0123a' };
+  const feed = msgs.map((m) => {
+    const out = m.from === viewer;
+    const time = '<time>' + hh(m.at + off) + (out ? tick : '') + '</time>';
+    const cls = 'b ' + (out ? 'out' : 'in');
+    if (m.t === 'photo') return '<figure class="' + cls + ' ph" style="margin:0 0 10px"><img src="' + m.src + '" alt="Photo du lac envoyée par Inès">' + time + (m.react ? '<span class="react">' + m.react + '</span>' : '') + '</figure>';
+    if (m.t === 'voice') return '<div class="' + cls + '"><div class="voice"><span class="pl"><svg viewBox="0 0 10 10"><path d="M2 1v8l7-4z"/></svg></span><span class="wave">' + waves.map((h) => '<i style="height:' + h + 'px"></i>').join('') + '</span><small>' + m.len + '</small></div>' + time + '</div>';
+    return '<div class="' + cls + '">' + m.text + time + '</div>';
+  }).join('');
+  return '<div class="scr"><i class="cam"></i><div class="sb"><span>' + hh(21 * 60 + 43 + off) + '</span><i>' + icons + '</i></div>' +
+    '<div class="hd"><svg class="back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg><span class="av" style="background:' + other.c + '">' + other.n[0] + '</span><div><b>' + other.n + '</b><small>en ligne</small></div></div>' +
+    '<span class="e2e"><svg viewBox="0 0 24 24"><path d="M7 10V8a5 5 0 0 1 10 0v2h1v11H6V10zm2 0h6V8a3 3 0 0 0-6 0z"/></svg>Chiffré de bout en bout. Clés vérifiées.</span>' +
+    '<div class="feed"><span class="day">Aujourd’hui</span>' + feed + '</div>' +
+    '<div class="cmp"><span>Message</span><b><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-2.1a7 7 0 0 0 6-6.9z"/></svg></b></div></div>';
+}
+document.getElementById('p-ines').innerHTML = phone('ines');
+document.getElementById('p-sami').innerHTML = phone('sami');
+
+const lenOf = (m) => m.t === 'photo' ? 96 : m.t === 'voice' ? 72 : 40 + (m.text || '').length;
+document.getElementById('srv').innerHTML = msgs.map((m, i) =>
+  '<div class="env new" style="animation-delay:' + (i * 0.25) + 's"><div class="env-m"><span><b>compte ' + (m.from === 'ines' ? '7f3a…c2' : '1d9e…40') + '</b> → ' + (m.from === 'ines' ? '1d9e…40' : '7f3a…c2') + '</span><span>' + hh(m.at) + ' UTC · ' + m.size + '</span></div><code>' + noise(lenOf(m)) + '</code></div>'
+).join('');
+
+const pics = ['s_431.jpg', 's_788.jpg', 's_419.jpg', 's_164.jpg', 's_1011.jpg', 's_407.jpg', 's_755.jpg', 's_1040.jpg', 's_828.jpg'];
+document.getElementById('grid9').innerHTML = pics.map((p) => '<i style="background-image:url(' + ph(p) + ')"></i>').join('');
+
+const route = document.getElementById('route');
+route.querySelectorAll('.toggle button').forEach((b) => b.addEventListener('click', () => {
+  route.dataset.view = b.dataset.v;
+  route.querySelectorAll('.toggle button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+}));
+}
+</script>
+</body>
+</html>

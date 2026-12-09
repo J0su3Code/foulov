@@ -1,60 +1,44 @@
-/* FouLove — site. Couleurs reprises de l'app (app/lib/theme/foulov_theme.dart). */
-
-/* Fraunces (SIL OFL), réduite aux caractères latins et aux réglages utilisés : graisse 500 à 650,
-   « SOFT » 60 en romain, « SOFT » 100 et « WONK » en italique. Voir site/README.md. */
-@font-face {
-  font-family: "Fraunces FouLove";
-  src: url("/fonts/fraunces-normal.woff2") format("woff2");
-  font-weight: 500 650;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Fraunces FouLove";
-  src: url("/fonts/fraunces-italic.woff2") format("woff2");
-  font-weight: 500 650;
-  font-style: italic;
-  font-display: swap;
-}
+/* FouLove — site. Direction « Clarté » (maquette design/site-2026/a-clarte.html) : blanc pur, encre presque noire,
+   un seul rouge réservé à l'essentiel. Titres en Inter Tight, texte en Inter (SIL OFL, hébergées par le site). */
 
 :root {
   color-scheme: light dark;
-  --bg: #fff8f5;
-  --bg-2: #fbefee;
+  --bg: #ffffff;
+  --bg-2: #f5f5f7;
   --card: #ffffff;
-  --line: #f0e1e1;
-  --ink: #2b1a22;
-  --muted: #6e5864; /* plus foncé que l'app : contraste AA sur crème */
-  --accent: #d6336c;
-  --accent-ink: #b0245a; /* liens : contraste AA */
+  --line: #e6e6ea;
+  --line-2: #d4d4da;
+  --ink: #0e0e10;
+  --muted: #5b5b63;
+  --accent: #e0123a; /* fonds : texte blanc dessus, contraste AA */
+  --accent-ink: #c20e31; /* liens et texte rouge sur fond clair */
   --on-accent: #ffffff;
-  --soft: #ffe3ea;
-  --gold: #e8a93a;
-  --ok: #2e7d5b;
+  --tint: #fdecef;
+  --bubble-in: #efeff2;
+  --ok: #1f7a4d;
   --danger: #b3261e;
-  --shadow: 0 1px 2px rgb(43 26 34 / 6%), 0 12px 32px -12px rgb(43 26 34 / 18%);
-  --radius: 22px;
-  --wrap: 1120px;
-  --serif: "Fraunces FouLove", "Iowan Old Style", Georgia, serif;
-  --sans: "Atkinson Hyperlegible Next Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --radius: 20px;
+  --wrap: 1240px;
+  --display: "Inter Tight Variable", "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #140c14;
-    --bg-2: #1b1019;
-    --card: #221520;
-    --line: #33222f;
-    --ink: #fbeff4;
-    --muted: #c4adbc;
-    --accent: #ff6f9f;
-    --accent-ink: #ff8fb3;
-    --on-accent: #2a0815;
-    --soft: #3a1830;
-    --gold: #f5c26b;
-    --ok: #7fe0c2;
+    --bg: #0b0b0c;
+    --bg-2: #141416;
+    --card: #1a1a1d;
+    --line: #27272c;
+    --line-2: #3a3a41;
+    --ink: #f4f4f5;
+    --muted: #a3a3ad;
+    --accent: #e0123a;
+    --accent-ink: #ff6b84;
+    --tint: #2a0f16;
+    --bubble-in: #232327;
+    --ok: #6fdba8;
     --danger: #ffb4ab;
-    --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 18px 40px -16px rgb(0 0 0 / 60%);
   }
 }
 
@@ -62,6 +46,7 @@
 *::before,
 *::after {
   box-sizing: border-box;
+  min-width: 0;
 }
 
 html {
@@ -83,8 +68,9 @@ body {
   font-family: var(--sans);
   font-size: 1.0625rem;
   line-height: 1.6;
+  font-feature-settings: "cv11", "ss01";
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 img,
@@ -95,28 +81,33 @@ svg {
 
 h1,
 h2,
-h3 {
-  font-family: var(--serif);
-  font-optical-sizing: auto;
-  font-weight: 560;
-  line-height: 1.1;
-  letter-spacing: -0.015em;
+h3,
+h4 {
+  font-family: var(--display);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
   margin: 0 0 0.5em;
   text-wrap: balance;
 }
 
 h1 {
-  font-size: clamp(2.5rem, 6vw, 4.4rem);
-  letter-spacing: -0.025em;
+  font-size: clamp(2.4rem, 5.6vw, 4.2rem);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
 }
 
 h2 {
-  font-size: clamp(1.8rem, 3.6vw, 2.6rem);
+  font-size: clamp(1.9rem, 3.6vw, 3rem);
+  line-height: 1.04;
+  letter-spacing: -0.03em;
 }
 
 h3 {
-  font-size: 1.3rem;
+  font-size: 1.2rem;
   line-height: 1.25;
+  letter-spacing: -0.015em;
 }
 
 p {
@@ -135,41 +126,35 @@ a:hover {
 }
 
 :focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
   border-radius: 6px;
 }
 
 strong {
-  font-weight: 700;
+  font-weight: 650;
 }
 
 .wrap {
   max-width: var(--wrap);
   margin: 0 auto;
-  padding: 0 24px;
+  padding: 0 max(5vw, 16px);
 }
 
-@media (max-width: 600px) {
-  .wrap {
-    padding: 0 16px;
-  }
-}
-
+/* Petit intitulé au-dessus d'un titre de page : texte simple, en minuscules. */
 .eyebrow {
-  display: inline-block;
-  font-size: 0.8125rem;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: var(--accent-ink);
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--muted);
   margin-bottom: 14px;
 }
 
 .lead {
-  font-size: clamp(1.125rem, 1.6vw, 1.3rem);
+  font-size: clamp(1.08rem, 1.4vw, 1.25rem);
+  line-height: 1.55;
   color: var(--muted);
-  max-width: 60ch;
+  max-width: 56ch;
 }
 
 .muted {
@@ -201,15 +186,17 @@ strong {
   padding: 0 22px;
   border-radius: 999px;
   font: inherit;
-  font-weight: 700;
-  font-size: 1rem;
+  font-weight: 600;
+  font-size: 0.98rem;
+  line-height: 1;
   text-decoration: none;
+  white-space: nowrap;
   border: 1px solid transparent;
   cursor: pointer;
   transition:
-    transform 0.15s ease,
     background-color 0.15s ease,
-    box-shadow 0.15s ease;
+    border-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .btn:hover {
@@ -223,21 +210,20 @@ strong {
 .btn-primary {
   background: var(--accent);
   color: var(--on-accent);
-  box-shadow: 0 8px 22px -10px var(--accent);
 }
 
 .btn-primary:hover {
-  filter: brightness(1.05);
+  background: #c20e31;
 }
 
 .btn-ghost {
   background: transparent;
   color: var(--ink);
-  border-color: var(--line);
+  border-color: var(--line-2);
 }
 
 .btn-ghost:hover {
-  background: var(--bg-2);
+  border-color: var(--ink);
 }
 
 .btn-danger {
@@ -251,69 +237,39 @@ strong {
   }
 }
 
-.btn[disabled] {
+.btn-sm {
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 0.9rem;
+}
+
+.btn[disabled],
+.btn[aria-disabled="true"] {
   opacity: 0.55;
   cursor: not-allowed;
 }
 
 .btn svg {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   flex: none;
 }
 
-/* Cartes */
+/* Surfaces */
 .card {
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 26px;
-}
-
-.section {
-  padding: clamp(64px, 9vw, 112px) 0;
-}
-
-.section-tint {
-  background: var(--bg-2);
-  border-block: 1px solid var(--line);
-}
-
-.section-head {
-  max-width: 720px;
-  margin-bottom: 44px;
-}
-
-.grid {
-  display: grid;
-  gap: 18px;
-}
-
-@media (min-width: 760px) {
-  .grid-2 {
-    grid-template-columns: repeat(2, 1fr);
-  }
-  .grid-3 {
-    grid-template-columns: repeat(3, 1fr);
-  }
-  .grid-4 {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (min-width: 1040px) {
-  .grid-4 {
-    grid-template-columns: repeat(4, 1fr);
-  }
+  padding: clamp(20px, 3vw, 28px);
 }
 
 .icon-badge {
   width: 44px;
   height: 44px;
-  border-radius: 14px;
+  border-radius: 50%;
   display: grid;
   place-items: center;
-  background: var(--soft);
+  background: var(--tint);
   color: var(--accent-ink);
   margin-bottom: 16px;
 }
@@ -326,7 +282,7 @@ strong {
 /* Encadrés */
 .note {
   border-radius: 16px;
-  padding: 16px 18px;
+  padding: 16px 20px;
   background: var(--bg-2);
   border: 1px solid var(--line);
   margin: 1.4em 0;
@@ -337,32 +293,29 @@ strong {
 }
 
 .note-accent {
-  background: var(--soft);
+  background: var(--tint);
   border-color: transparent;
 }
 
 .note-warn {
-  border-left: 4px solid var(--gold);
+  border-left: 3px solid var(--accent);
 }
 
-kbd,
+/* Libellé d'un bouton ou d'un écran de l'app, cité dans un texte. */
 .ui {
-  font-family: inherit;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
-}
-
-.ui {
-  background: var(--soft);
+  background: var(--bg-2);
   color: var(--ink);
+  border: 1px solid var(--line);
   border-radius: 6px;
-  padding: 1px 7px;
+  padding: 0 6px;
   font-size: 0.94em;
 }
 
 code {
-  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  font-size: 0.88em;
+  font-family: var(--mono);
+  font-size: 0.86em;
   background: var(--bg-2);
   border: 1px solid var(--line);
   border-radius: 6px;
@@ -382,7 +335,7 @@ code {
 table {
   border-collapse: collapse;
   width: 100%;
-  font-size: 0.97rem;
+  font-size: 0.96rem;
 }
 
 th,
@@ -394,7 +347,7 @@ td {
 }
 
 th {
-  font-weight: 700;
+  font-weight: 600;
   background: var(--bg-2);
 }
 
@@ -405,7 +358,7 @@ tr:last-child td {
 /* Formulaires */
 label {
   display: block;
-  font-weight: 700;
+  font-weight: 600;
   margin-bottom: 6px;
 }
 
@@ -418,14 +371,14 @@ input[type="text"] {
   font-size: 1.0625rem;
   color: var(--ink);
   background: var(--bg);
-  border: 1.5px solid var(--line);
-  border-radius: 14px;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
 }
 
 input:focus-visible {
   outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 4px var(--soft);
+  border-color: var(--ink);
+  box-shadow: 0 0 0 3px var(--bg-2);
 }
 
 .checkbox {

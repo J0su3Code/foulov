@@ -9,7 +9,7 @@ Site statique [Astro](https://astro.build), sans cookie, sans mesure d'audience,
 
 | Page | Fichier |
 |---|---|
-| Accueil | `src/pages/index.astro` (maquettes de l'app en HTML : `src/components/screens/`) |
+| Accueil | `src/pages/index.astro` (conversation d'exemple : `src/data/demo.ts`, `ChatPhone.astro`, `ServerLog.astro`) |
 | Guide pas à pas | `src/pages/guide.md` |
 | Sécurité | `src/pages/securite.md` |
 | Confidentialité (version de référence) | `src/pages/confidentialite.md` |
@@ -19,7 +19,9 @@ Site statique [Astro](https://astro.build), sans cookie, sans mesure d'audience,
 | Supprimer mon compte | `src/pages/supprimer-mon-compte.astro` |
 | Mentions légales, 404 | `src/pages/mentions-legales.md`, `src/pages/404.astro` |
 
-Polices : *Fraunces* (titres, réduite par `scripts/polices.sh`) et *Atkinson Hyperlegible Next* (texte), licence SIL OFL.
+Direction « Clarté » (maquette `design/site-2026/a-clarte.html`) : blanc, encre presque noire, un seul rouge `#e0123a`.
+Polices : *Inter Tight* (titres) et *Inter* (texte), paquets `@fontsource-variable`, licence SIL OFL.
+Photos d'exemple (Unsplash) : `public/img/demo/`. Le jour de la sortie sur Google Play : `playLive: true` dans `src/site.ts`.
 En-têtes de sécurité (CSP stricte, sans script en ligne) : `vercel.json`.
 
 ## Travailler dessus

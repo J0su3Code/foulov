@@ -29,7 +29,7 @@ Ce site et l’application FouLove (`org.foulov.app`) sont édités par **Boinze
 
 Le code de FouLove est publié sous licence [GNU AGPL-3.0](https://github.com/J0su3Code/foulov/blob/main/LICENSE). Le nom « FouLove » et son logo ne sont pas couverts par cette licence.
 
-Les photos des illustrations proviennent d’[Unsplash](https://unsplash.com), sous licence Unsplash. Les icônes du site sont dessinées dans le style du jeu d’icônes [Lucide](https://lucide.dev) (licence ISC). Polices : *Fraunces* et *Atkinson Hyperlegible Next*, sous licence SIL Open Font, hébergées sur ce site.
+Les photos des illustrations proviennent d’[Unsplash](https://unsplash.com), sous licence Unsplash. Les icônes du site sont dessinées dans le style du jeu d’icônes [Lucide](https://lucide.dev) (licence ISC). Polices : *Inter* et *Inter Tight*, sous licence SIL Open Font, hébergées sur ce site.
 
 ## Données personnelles et cookies
 

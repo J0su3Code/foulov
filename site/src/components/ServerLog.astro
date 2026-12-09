@@ -1,0 +1,100 @@
+---
+// Ce que reçoit le serveur pour la même conversation : deux comptes, une heure, une taille arrondie, et du bruit.
+import { CONVERSATION, PEOPLE, clock, noise } from '../data/demo';
+const length = (kind: string, text = '') => (kind === 'photo' ? 96 : kind === 'voice' ? 72 : 40 + text.length);
+---
+
+<figure class="srv" aria-label="Ce que reçoit le serveur de FouLove : des enveloppes chiffrées, illisibles" role="img">
+  <div class="srv-hd"><span>Notre serveur</span><small>ce qu'il reçoit</small></div>
+  {
+    CONVERSATION.map((m, i) => {
+      const from = PEOPLE[m.from];
+      const to = PEOPLE[m.from === 'ines' ? 'sami' : 'ines'];
+      return (
+        <div class="env" style={`animation-delay:${i * 0.22}s`}>
+          <div class="meta">
+            <span>
+              <b>compte {from.account}</b> → {to.account}
+            </span>
+            <span class="when">
+              {clock(m.at)} UTC · {m.size}
+            </span>
+          </div>
+          <code>{noise(length(m.kind, m.text), 20261209 + i * 7919)}</code>
+        </div>
+      );
+    })
+  }
+</figure>
+
+<style>
+  .srv {
+    margin: 0;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    overflow: hidden;
+    width: 100%;
+  }
+  .srv-hd {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line);
+    font-weight: 600;
+    font-size: 14px;
+  }
+  .srv-hd small {
+    font-weight: 500;
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+  .env {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+    display: grid;
+    gap: 6px;
+  }
+  .env:last-child {
+    border-bottom: 0;
+  }
+  .meta {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    font-size: 12.5px;
+    color: var(--muted);
+    gap: 2px 8px;
+  }
+  .meta b {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .when {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  code {
+    font: 400 11.5px/1.45 var(--mono);
+    color: var(--muted);
+    background: none;
+    border: 0;
+    padding: 0;
+    overflow-wrap: anywhere;
+    display: block;
+    max-height: 2.9em;
+    overflow: hidden;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .env {
+      animation: drop 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+    @keyframes drop {
+      from {
+        opacity: 0;
+        transform: translateY(-10px);
+      }
+    }
+  }
+</style>

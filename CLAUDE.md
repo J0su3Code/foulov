@@ -16,6 +16,7 @@ Messagerie privée chiffrée de bout en bout pour un couple. Android en test fer
 - `supabase/` : Postgres, Realtime (enveloppes chiffrées), fonctions `media` (liens R2 signés), `push`, `account`.
 - Cloudflare R2 : `foulovmedia` (fichiers chiffrés), `foulove-stickers` (pack public de stickers, seau privé).
 - `site/` Astro (Vercel), `video/` Remotion, `docs/` (SECURITY.md fait foi pour la crypto).
+- Site : direction « Clarté » (blanc, noir, un rouge `#e0123a`, Inter Tight + Inter). Sortie sur Play : `playLive: true` dans `site/src/site.ts`.
 
 ## Fichiers clés
 - `core/src/chat.rs` : format des messages (protobuf `pb::Body`, ne jamais réutiliser un numéro), réception.

@@ -1,10 +1,13 @@
 ---
-// Le logo : l'icône de l'app (bulle irisée et cœur), en image.
+// La marque : un carré rouge, la bulle et le cœur de l'icône de l'app, en aplat.
 interface Props {
   size?: number;
 }
-const { size = 34 } = Astro.props;
-const src = size > 48 ? '/icone-192.png' : '/icone-64.png';
+const { size = 30 } = Astro.props;
 ---
 
-<img src={src} width={size} height={size} alt="" style={`border-radius:${Math.round(size * 0.27)}px`} />
+<svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" class="logo">
+  <rect width="32" height="32" rx="9" fill="#e0123a"></rect>
+  <circle cx="16" cy="16" r="10.5" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="1.4"></circle>
+  <path d="M16 22.6s-6.2-3.8-6.2-8.2a3.5 3.5 0 0 1 6.2-2.1 3.5 3.5 0 0 1 6.2 2.1c0 4.4-6.2 8.2-6.2 8.2z" fill="#fff"></path>
+</svg>
