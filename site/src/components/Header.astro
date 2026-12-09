@@ -9,8 +9,7 @@ const here = Astro.url.pathname;
 <header class="top">
   <div class="wrap bar">
     <a class="brand" href="/" aria-label="FouLove, accueil">
-      <Logo size={28} />
-      <span>FouLove</span>
+      <Logo height={26} />
     </a>
     <nav aria-label="Navigation principale" class="nav-desk">
       {
@@ -60,13 +59,8 @@ const here = Astro.url.pathname;
   .brand {
     display: flex;
     align-items: center;
-    gap: 10px;
-    color: var(--ink);
-    text-decoration: none;
-    font-family: var(--display);
-    font-size: 1.2rem;
-    font-weight: 700;
-    letter-spacing: -0.02em;
+    flex: none;
+    padding: 6px 0;
   }
   .nav-desk {
     display: flex;
@@ -145,6 +139,21 @@ const here = Astro.url.pathname;
       gap: 8px;
     }
     .bar :global(.play) {
+      margin-left: auto;
+    }
+  }
+  @media (max-width: 480px) {
+    .bar :global(.play) {
+      min-height: 38px;
+      padding: 0 14px;
+      font-size: 0.84rem;
+    }
+  }
+  @media (max-width: 359px) {
+    .bar :global(.play) {
+      display: none;
+    }
+    .nav-mob {
       margin-left: auto;
     }
   }

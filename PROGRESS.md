@@ -18,6 +18,10 @@
   `ServerLog.astro`) → téléphone de Sami (`ChatPhone.astro`, données `src/data/demo.ts`, photos `public/img/demo/`),
   bascule sur téléphone. Pages de texte (`Doc.astro`), en-tête, pied, page d'invitation, image de partage refaites.
   Bouton Play : `playLive` dans `site/src/site.ts` (à passer à `true` à la sortie).
+- (9 déc.) Logo de l'utilisateur (« Foulove » au cœur-ruban, originaux `design/logo/`) mis sur le site : mot noir/blanc
+  selon le thème (`Logo.astro`, `public/img/logo/`), cœur pour les icônes et la page d'invitation, image de partage
+  refaite. Retour : « Bientôt sur Android » chevauchait le logo sur mobile → bouton réduit sous 480 px, caché sous 360 px
+  (`Header.astro`). L'icône de l'app (bulle rose) n'a pas changé : à revoir avec la refonte de l'app.
 
 ## Retours testeurs
 ### Corrigés

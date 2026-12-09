@@ -173,7 +173,7 @@ const souvenirs = Array.from({ length: 9 }, (_, i) => `/img/demo/souvenir-${i + 
         <div class="recv">
           <span>Rejoins-moi sur FouLove 💞 Touche ce lien (installe l’app d’abord si tu ne l’as pas) :</span>
           <div class="prev">
-            <i><svg viewBox="0 0 32 32"><path d="M16 22.6s-6.2-3.8-6.2-8.2a3.5 3.5 0 0 1 6.2-2.1 3.5 3.5 0 0 1 6.2 2.1c0 4.4-6.2 8.2-6.2 8.2z" fill="#fff"></path></svg></i>
+            <i><img src="/img/logo/coeur.png" alt="" width="34" height="34" /></i>
             <div><b>Ton amour t’invite · FouLove</b><small>foulove.josuecode.com</small></div>
           </div>
           <span class="url">https://foulove.josuecode.com/rejoindre/#2.k7Q4…</span>
@@ -830,14 +830,12 @@ const souvenirs = Array.from({ length: 9 }, (_, i) => `/img/demo/souvenir-${i + 
     width: 48px;
     height: 48px;
     border-radius: 12px;
-    background: var(--accent);
+    background: #fff;
+    border: 1px solid var(--line);
     display: grid;
     place-items: center;
   }
-  .prev svg {
-    width: 26px;
-    height: 26px;
-  }
+
   .prev b {
     display: block;
     font-size: 0.9rem;

@@ -9,6 +9,8 @@ Messagerie privée chiffrée de bout en bout pour un couple. Android en test fer
 - Correction ou fonctionnalité terminée : mettre `PROGRESS.md` à jour (quoi, quels fichiers, pourquoi) sans qu'on le demande.
 - Fin de tâche : vérifier `CLAUDE.md` et `PROGRESS.md`, puis dire « ✅ Tout est sauvegardé, tu peux faire /clear ».
 - Messagerie : reprendre ce que fait WhatsApp plutôt qu'inventer.
+- Commits et PR : **jamais** de « Co-Authored-By: Claude » ni de mention de Claude (réglage `.claude/settings.json`,
+  crochet local `.git/hooks/commit-msg` qui retire ces lignes ; à recréer sur une nouvelle copie du dépôt).
 
 ## Stack
 - `app/` Flutter (Dart 3.12). `core/` Rust : chiffrement libsignal, base SQLCipher, médias chiffrés.
