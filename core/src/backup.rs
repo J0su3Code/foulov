@@ -216,6 +216,9 @@ pub mod bpb {
         /// 0 message, 1 photo du couple (les instants, éphémères, ne sont jamais sauvegardés).
         #[prost(uint32, tag = "12")]
         pub purpose: u32,
+        /// Ajoutée directement à un album : reste hors de la conversation après restauration.
+        #[prost(bool, tag = "13")]
+        pub album_only: bool,
     }
 
     #[derive(Clone, PartialEq, prost::Message)]
@@ -303,8 +306,8 @@ impl Device {
             // Seuls les médias déjà déposés sur R2 peuvent être retrouvés ; les autres restent sans fichier.
             let mut st = c
                 .prepare(
-                    "SELECT message_id, kind, object_key, file_key, sha256, size, mime, width, height, duration_ms, thumb, purpose
-                     FROM media WHERE object_key IS NOT NULL AND state != 3 AND purpose IN (0, 1) AND view_once = 0",
+                    "SELECT message_id, kind, object_key, file_key, sha256, size, mime, width, height, duration_ms, thumb, purpose,
+                       album_only FROM media WHERE object_key IS NOT NULL AND state != 3 AND purpose IN (0, 1) AND view_once = 0",
                 )
                 .map_err(db)?;
             b.media = st
@@ -322,6 +325,7 @@ impl Device {
                         duration_ms: r.get::<_, i64>(9)? as u32,
                         thumb: r.get(10)?,
                         purpose: r.get::<_, i64>(11)? as u32,
+                        album_only: r.get::<_, i64>(12)? == 1,
                     })
                 })
                 .map_err(db)?
@@ -430,10 +434,11 @@ impl Device {
                 sum.media += c
                     .execute(
                         "INSERT OR IGNORE INTO media (message_id, kind, object_key, file_key, sha256, size, mime, width, height,
-                           duration_ms, thumb, path, state, purpose) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, NULL, 2, ?12)",
+                           duration_ms, thumb, path, state, purpose, album_only)
+                           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, NULL, 2, ?12, ?13)",
                         params![
                             m.message_id, m.kind, m.object_key, m.file_key, m.sha256, m.size as i64, m.mime, m.width, m.height,
-                            m.duration_ms, m.thumb, m.purpose.min(1)
+                            m.duration_ms, m.thumb, m.purpose.min(1), m.album_only
                         ],
                     )
                     .map_err(db)? as u32;

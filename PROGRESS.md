@@ -130,6 +130,30 @@
     venait du champ qui perdait le focus : maintenant le champ garde son curseur pendant que le panneau est ouvert
     (clavier « aucun », `chat_screen.dart`), toucher le champ ramène le clavier, retour ferme le panneau.
     Testé sur Pixel 8 (rien envoyé).
+  - ✅ 3 fait (copié sur les albums partagés de Google Photos et la visionneuse WhatsApp) :
+    - **Importer du téléphone dans un album** : « Nouvel album » → titre → l'album est créé et s'ouvre sur
+      « Ajouter à l'album » (feuille : Galerie du téléphone / Vos messages) ; aussi via le bouton + d'un album et le
+      bouton « Ajouter des photos » d'un album vide (`souvenirs_screen.dart`). Les photos et vidéos importées sont
+      préparées comme à l'envoi (réencodées, sans métadonnées), chiffrées, envoyées à l'autre, rangées dans Souvenirs
+      et l'album, **jamais dans la conversation** (ni compteur de non-lus, ni notification). Barre de progression
+      « 3 sur 12 ».
+    - Cœur : nouveau contenu `AlbumMedia` = **numéro protobuf 23** (une ancienne version le met de côté au lieu de
+      l'afficher dans la conversation), colonne `media.album_only` (migration), `create_album_media(_file)`, exclus de
+      `messages()` et `unread()`, gardé par la sauvegarde (champ 13 de `bpb::Media`) et le transfert d'historique.
+      Pont : `chat_create_album_media`. Test `core/tests/album_media.rs` (2 tests) ; `cargo test` : tout passe.
+      L'album peut arriver avant ses photos : elles y apparaissent à leur arrivée (`SpaceService.onAlbumMedia`).
+    - **Visionneuse en carrousel** (`media_viewer.dart`, `MediaPager`) : on glisse d'une photo/vidéo à l'autre
+      (Souvenirs et albums dans l'ordre de la grille, conversation de la plus ancienne à la plus récente), double
+      toucher = zoom là où on touche, pincement, glisser en bas = fermer (bloqués quand la photo est agrandie), la
+      vidéo ne se lit que sur sa page. Barre « Toi / prénom · date » mise à jour à chaque page.
+    - **Bug trouvé en testant** (existait avant la refonte) : à chaque événement de session Supabase (jeton
+      rafraîchi, retour du sélecteur de photos…), `main.dart` refermait **tous les écrans ouverts** (`popUntil`) — on
+      pouvait être éjecté d'un album ou d'une lettre en cours. Maintenant seulement à une vraie connexion
+      (`_AuthGateState._shown`).
+    - Testé : glisser/zoom/fermer sur Pixel 8 (Souvenirs et conversation) ; feuille + sélecteur Android sur le compte
+      démo, annulés à chaque fois (rien envoyé). **Pas testé de bout en bout** : l'import réel (il enverrait à l'autre
+      téléphone) et la lecture d'une vidéo dans le carrousel (aucune vidéo sur les émulateurs) → à essayer sur les
+      téléphones de l'utilisateur.
 - Refonte de l'app sur `refonte-app` : à valider par l'utilisateur, puis 1.0.0+6. Pas encore revus en détail :
   personnalisation (cartes de thèmes encore en dégradé, c'est voulu : ce sont des thèmes au choix), visionneuse
   d'instants, création d'instant, écrans d'appairage (besoin d'un compte neuf), verrou, phrase de 24 mots.

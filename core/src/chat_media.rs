@@ -191,9 +191,13 @@ pub const VIEW_ONCE_TTL_MS: i64 = 14 * 86_400_000;
 
 /// Applique un message « photo ou vidéo » reçu (appelé dans la transaction de `receive`).
 /// `view_once` : vue unique (photo ou vidéo seulement) ; sa miniature, s'il y en a une, n'est pas gardée.
-pub(crate) fn apply_media(c: &rusqlite::Connection, mut m: pb::Media, view_once: bool) -> R<Received> {
+/// `album_only` : ajoutée directement à un album (photo ou vidéo), pas dans la conversation.
+pub(crate) fn apply_media(c: &rusqlite::Connection, mut m: pb::Media, view_once: bool, album_only: bool) -> R<Received> {
     let id = id_from_wire(&m.id).ok_or(DeviceError::BadMessage)?;
     let kind = u8::try_from(m.kind).map_err(|_| DeviceError::BadMessage)?;
+    if album_only && kind != KIND_PHOTO && kind != KIND_VIDEO {
+        return Err(DeviceError::BadMessage);
+    }
     if view_once {
         if kind != KIND_PHOTO && kind != KIND_VIDEO {
             return Err(DeviceError::BadMessage);
@@ -224,8 +228,11 @@ pub(crate) fn apply_media(c: &rusqlite::Connection, mut m: pb::Media, view_once:
     }
     c.execute(
         "INSERT INTO media (message_id, kind, object_key, file_key, sha256, size, mime, width, height, duration_ms, thumb, path, state,
-           view_once) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, NULL, 2, ?12)",
-        params![id, kind, m.object_key, m.file_key, m.sha256, m.size as i64, m.mime, m.width, m.height, m.duration_ms, m.thumb, view_once as i64],
+           view_once, album_only) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, NULL, 2, ?12, ?13)",
+        params![
+            id, kind, m.object_key, m.file_key, m.sha256, m.size as i64, m.mime, m.width, m.height, m.duration_ms, m.thumb,
+            view_once as i64, album_only as i64
+        ],
     )
     .map_err(db)?;
     let msg = c.query_row(&format!("{SELECT} WHERE m.id = ?1"), params![id], row_to_message).map_err(db)?;
@@ -279,7 +286,16 @@ impl Device {
     /// Chiffre la photo ou vidéo, garde le chiffré dans `dir` et ajoute le message (« en attente »).
     /// Renvoie le message et le fichier à déposer.
     pub fn create_media(&mut self, dir: &Path, plain: &[u8], m: NewMedia<'_>) -> R<(ChatMessage, PendingUpload)> {
-        self.create_media_opt(dir, plain, m, false)
+        self.create_media_opt(dir, plain, m, false, false)
+    }
+
+    /// Photo ajoutée **directement à un album** (importée du téléphone) : envoyée chiffrée comme les autres, rangée
+    /// dans Souvenirs, jamais affichée dans la conversation. À ajouter ensuite à l'album (`save_album`).
+    pub fn create_album_media(&mut self, dir: &Path, plain: &[u8], m: NewMedia<'_>) -> R<(ChatMessage, PendingUpload)> {
+        if m.kind != KIND_PHOTO {
+            return Err(invalid("album : photo ou vidéo seulement"));
+        }
+        self.create_media_opt(dir, plain, m, false, true)
     }
 
     /// Photo en **vue unique** : comme [`create_media`], sans miniature ; après l'envoi, l'expéditeur ne garde ni
@@ -288,10 +304,17 @@ impl Device {
         if m.kind != KIND_PHOTO {
             return Err(invalid("vue unique : photo ou vidéo seulement"));
         }
-        self.create_media_opt(dir, plain, m, true)
+        self.create_media_opt(dir, plain, m, true, false)
     }
 
-    fn create_media_opt(&mut self, dir: &Path, plain: &[u8], m: NewMedia<'_>, view_once: bool) -> R<(ChatMessage, PendingUpload)> {
+    fn create_media_opt(
+        &mut self,
+        dir: &Path,
+        plain: &[u8],
+        m: NewMedia<'_>,
+        view_once: bool,
+        album_only: bool,
+    ) -> R<(ChatMessage, PendingUpload)> {
         let caption = m.caption.trim();
         if plain.is_empty() || !check_meta(m.kind, m.mime, m.thumb, caption, m.width, m.height) {
             return Err(invalid("type, taille ou légende"));
@@ -308,12 +331,21 @@ impl Device {
         fs::create_dir_all(dir).map_err(io)?;
         let path: PathBuf = dir.join(format!("{id}.flm"));
         write_atomic(&path, &enc.ciphertext).map_err(io)?;
-        self.record_created(&id, &path, &enc.key, &enc.sha256, enc.ciphertext.len() as u64, &m, caption, reply, view_once)
+        let size = enc.ciphertext.len() as u64;
+        self.record_created(&id, &path, &enc.key, &enc.sha256, size, &m, caption, reply, view_once, album_only)
     }
 
     /// Comme [`create_media`], mais chiffre directement depuis un fichier (vidéos) : jamais tout en mémoire.
     pub fn create_media_file(&mut self, dir: &Path, src: &Path, m: NewMedia<'_>) -> R<(ChatMessage, PendingUpload)> {
-        self.create_media_file_opt(dir, src, m, false)
+        self.create_media_file_opt(dir, src, m, false, false)
+    }
+
+    /// Vidéo ajoutée directement à un album (chiffrée depuis le fichier) : voir [`create_album_media`].
+    pub fn create_album_media_file(&mut self, dir: &Path, src: &Path, m: NewMedia<'_>) -> R<(ChatMessage, PendingUpload)> {
+        if m.kind != KIND_PHOTO && m.kind != KIND_VIDEO {
+            return Err(invalid("album : photo ou vidéo seulement"));
+        }
+        self.create_media_file_opt(dir, src, m, false, true)
     }
 
     /// Vidéo en **vue unique** (chiffrée depuis le fichier, sans miniature).
@@ -321,10 +353,17 @@ impl Device {
         if m.kind != KIND_PHOTO && m.kind != KIND_VIDEO {
             return Err(invalid("vue unique : photo ou vidéo seulement"));
         }
-        self.create_media_file_opt(dir, src, m, true)
+        self.create_media_file_opt(dir, src, m, true, false)
     }
 
-    fn create_media_file_opt(&mut self, dir: &Path, src: &Path, m: NewMedia<'_>, view_once: bool) -> R<(ChatMessage, PendingUpload)> {
+    fn create_media_file_opt(
+        &mut self,
+        dir: &Path,
+        src: &Path,
+        m: NewMedia<'_>,
+        view_once: bool,
+        album_only: bool,
+    ) -> R<(ChatMessage, PendingUpload)> {
         let caption = m.caption.trim();
         let len = fs::metadata(src).map_err(io)?.len();
         if len == 0 || !check_meta(m.kind, m.mime, m.thumb, caption, m.width, m.height) {
@@ -341,7 +380,7 @@ impl Device {
         fs::create_dir_all(dir).map_err(io)?;
         let path: PathBuf = dir.join(format!("{id}.flm"));
         let enc = media::encrypt_file(src, &path).map_err(|e| invalid(&e.to_string()))?;
-        self.record_created(&id, &path, &enc.key, &enc.sha256, enc.size, &m, caption, reply, view_once)
+        self.record_created(&id, &path, &enc.key, &enc.sha256, enc.size, &m, caption, reply, view_once, album_only)
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -356,6 +395,7 @@ impl Device {
         caption: &str,
         reply: Option<String>,
         view_once: bool,
+        album_only: bool,
     ) -> R<(ChatMessage, PendingUpload)> {
         let path_s = path.to_string_lossy().into_owned();
         // Vue unique : aucune miniature, ni ici ni dans le message envoyé.
@@ -378,8 +418,11 @@ impl Device {
             .map_err(db)?;
             c.execute(
                 "INSERT INTO media (message_id, kind, object_key, file_key, sha256, size, mime, width, height, duration_ms, thumb, path, state,
-                   view_once) VALUES (?1, ?2, NULL, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, 0, ?12)",
-                params![id, m.kind, key.to_vec(), sha256.to_vec(), size as i64, m.mime, m.width, m.height, m.duration_ms, thumb, path_s, view_once as i64],
+                   view_once, album_only) VALUES (?1, ?2, NULL, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, 0, ?12, ?13)",
+                params![
+                    id, m.kind, key.to_vec(), sha256.to_vec(), size as i64, m.mime, m.width, m.height, m.duration_ms, thumb, path_s,
+                    view_once as i64, album_only as i64
+                ],
             )
             .map_err(db)?;
             c.query_row(&format!("{SELECT} WHERE m.id = ?1"), params![id], row_to_message).map_err(db)
@@ -511,14 +554,18 @@ impl Device {
                 )
                 .map_err(db)?
             };
-            let view_once: bool = self
+            let (view_once, album_only): (bool, bool) = self
                 .store
                 .conn
                 .lock()
-                .query_row("SELECT view_once = 1 FROM media WHERE message_id = ?1", params![message_id], |r| r.get(0))
+                .query_row("SELECT view_once = 1, album_only = 1 FROM media WHERE message_id = ?1", params![message_id], |r| {
+                    Ok((r.get(0)?, r.get(1)?))
+                })
                 .map_err(db)?;
             let body = if view_once {
                 pb::Body::ViewOnce(pb::Media { thumb: vec![], ..row })
+            } else if album_only {
+                pb::Body::AlbumMedia(row)
             } else if row.kind == KIND_STICKER as u32 {
                 pb::Body::Sticker(row)
             } else {

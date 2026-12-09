@@ -307,6 +307,8 @@ class ChatService extends ChangeNotifier with WidgetsBindingObserver {
   void _upsert(ChatMessage m) {
     final old = _byId[m.id];
     _byId[m.id] = m;
+    // Ajoutée directement à un album : dans Souvenirs seulement, jamais dans la conversation.
+    if (m.media?.albumOnly ?? false) return;
     if (old != null) {
       final i = messages.indexWhere((x) => x.id == m.id);
       if (i >= 0) messages[i] = m;
@@ -603,6 +605,54 @@ class ChatService extends ChangeNotifier with WidgetsBindingObserver {
     unawaited(transfer());
   }
 
+  /// Photo ou vidéo du téléphone ajoutée **directement à un album**, comme dans un album partagé : préparée comme
+  /// à l'envoi (réencodée, sans métadonnées), chiffrée, puis envoyée ; elle se range dans Souvenirs, jamais dans la
+  /// conversation. Renvoie son identifiant, à mettre dans l'album. `onProgress` : réencodage d'une vidéo (0 → 1).
+  Future<String> addAlbumMedia(String path, {required bool video, void Function(double)? onProgress}) async {
+    late final CreatedMedia created;
+    if (video) {
+      await withCompressedVideo(path, onProgress, (out, thumb, w, h, ms) async {
+        created = await chatCreateAlbumMedia(
+          dir: _mediaDir,
+          plain: const [],
+          src: out,
+          kind: 2,
+          mime: 'video/mp4',
+          width: w,
+          height: h,
+          durationMs: ms,
+          thumb: thumb,
+        );
+      });
+    } else {
+      final full = await FlutterImageCompress.compressWithFile(
+        path,
+        minWidth: 2048,
+        minHeight: 2048,
+        quality: 86,
+        format: CompressFormat.jpeg,
+        keepExif: false,
+      );
+      if (full == null) throw StateError('photo illisible');
+      final size = await imageSize(full);
+      created = await chatCreateAlbumMedia(
+        dir: _mediaDir,
+        plain: full,
+        kind: 1,
+        mime: 'image/jpeg',
+        width: size.$1,
+        height: size.$2,
+        durationMs: 0,
+        thumb: await thumbnail(full),
+      );
+      remember(created.message.id, full);
+    }
+    _upsert(created.message);
+    _notify();
+    unawaited(transfer());
+    return created.message.id;
+  }
+
   /// Envoie un sticker (déjà préparé : WebP, PNG ou GIF, animé ou non). Sa miniature part dans le message
   /// chiffré : il s'affiche aussitôt chez ton amour.
   Future<void> sendSticker(
@@ -642,25 +692,24 @@ class ChatService extends ChangeNotifier with WidgetsBindingObserver {
     String? replyTo,
     void Function(double)? onProgress,
     bool viewOnce = false,
-  }) =>
-      withCompressedVideo(path, onProgress, (out, thumb, w, h, ms) async {
-        final created = await chatCreateMediaFile(
-          dir: _mediaDir,
-          src: out,
-          kind: 2,
-          mime: 'video/mp4',
-          width: w,
-          height: h,
-          durationMs: ms,
-          thumb: thumb,
-          caption: caption,
-          replyTo: replyTo,
-          viewOnce: viewOnce,
-        );
-        _upsert(created.message);
-        _notify();
-        unawaited(transfer());
-      });
+  }) => withCompressedVideo(path, onProgress, (out, thumb, w, h, ms) async {
+    final created = await chatCreateMediaFile(
+      dir: _mediaDir,
+      src: out,
+      kind: 2,
+      mime: 'video/mp4',
+      width: w,
+      height: h,
+      durationMs: ms,
+      thumb: thumb,
+      caption: caption,
+      replyTo: replyTo,
+      viewOnce: viewOnce,
+    );
+    _upsert(created.message);
+    _notify();
+    unawaited(transfer());
+  });
 
   /// Réencode une vidéo (MP4 720p, métadonnées retirées), en tire une miniature, appelle `use`, puis efface les
   /// copies en clair. `onProgress` reçoit l'avancement du réencodage (0 → 1).
@@ -883,8 +932,12 @@ class ChatService extends ChangeNotifier with WidgetsBindingObserver {
             final m = res.message;
             if (m != null) {
               _upsert(m);
-              fresh.add(m.id);
               if (m.media != null) _hasDownloads = true;
+              if (m.media?.albumOnly ?? false) {
+                await space.onAlbumMedia(); // l'album l'attendait peut-être déjà
+              } else {
+                fresh.add(m.id);
+              }
             }
             if (res.updated.isNotEmpty) await _refresh(res.updated);
             if (res.profileChanged) {

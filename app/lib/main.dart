@@ -76,17 +76,28 @@ class FouLovApp extends StatelessWidget {
 }
 
 /// Sans session : intro puis connexion. Avec session : l'espace du couple.
-class _AuthGate extends StatelessWidget {
+class _AuthGate extends StatefulWidget {
   const _AuthGate({required this.auth});
 
   final AuthService auth;
 
   @override
+  State<_AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<_AuthGate> {
+  /// Compte déjà affiché : un simple renouvellement de session (jeton rafraîchi, retour du sélecteur de photos…)
+  /// ne doit pas fermer les écrans ouverts. Seule une vraie connexion le fait.
+  String? _shown;
+
+  @override
   Widget build(BuildContext context) {
+    final auth = widget.auth;
     return StreamBuilder<AuthState>(
       stream: auth.changes,
       builder: (context, _) {
         if (auth.session == null) {
+          _shown = null;
           // Un code vient d'être envoyé (l'app a été fermée entre-temps) : directement à la saisie du code.
           if (auth.pendingEmail != null) return LoginScreen(auth: auth);
           return Builder(
@@ -98,8 +109,13 @@ class _AuthGate extends StatelessWidget {
             ),
           );
         }
-        // Connecté : on ferme l'écran de connexion resté au-dessus, puis on oriente vers l'espace du couple.
-        WidgetsBinding.instance.addPostFrameCallback((_) => Navigator.of(context).popUntil((r) => r.isFirst));
+        // Vient de se connecter : on ferme l'écran de connexion resté au-dessus, puis on oriente vers l'espace du
+        // couple. Ensuite, les autres événements de session (jeton rafraîchi) laissent les écrans ouverts tranquilles.
+        final id = auth.session?.user.id;
+        if (id != _shown) {
+          _shown = id;
+          WidgetsBinding.instance.addPostFrameCallback((_) => Navigator.of(context).popUntil((r) => r.isFirst));
+        }
         return CoupleGate(
           key: ValueKey(auth.session?.user.id),
           auth: auth,

@@ -144,6 +144,30 @@ Future<CreatedMedia> chatCreateMedia({
   viewOnce: viewOnce,
 );
 
+/// Photo ou vidéo ajoutée **directement à un album** (importée du téléphone) : chiffrée et envoyée comme les
+/// autres, rangée dans Souvenirs, jamais dans la conversation. `src` : fichier (vidéo), sinon `plain`.
+Future<CreatedMedia> chatCreateAlbumMedia({
+  required String dir,
+  required List<int> plain,
+  String? src,
+  required int kind,
+  required String mime,
+  required int width,
+  required int height,
+  required int durationMs,
+  required List<int> thumb,
+}) => RustLib.instance.api.crateApiChatChatCreateAlbumMedia(
+  dir: dir,
+  plain: plain,
+  src: src,
+  kind: kind,
+  mime: mime,
+  width: width,
+  height: height,
+  durationMs: durationMs,
+  thumb: thumb,
+);
+
 /// Le chiffré est sur R2 : prépare le message chiffré pour le partenaire (à vider par la boîte d'envoi).
 /// `None` : plus rien à envoyer (photo du couple remplacée, instant retiré pendant le dépôt).
 Future<Outgoing?> chatMediaUploaded({
@@ -518,6 +542,9 @@ class MediaInfo {
   /// Vue unique : 0 non, 1 pas encore ouverte, 2 ouverte, 3 en cours d'affichage, 4 expirée.
   final int viewOnce;
 
+  /// Ajoutée directement à un album : dans Souvenirs, jamais dans la conversation.
+  final bool albumOnly;
+
   const MediaInfo({
     required this.kind,
     required this.mime,
@@ -527,6 +554,7 @@ class MediaInfo {
     required this.thumb,
     required this.state,
     required this.viewOnce,
+    required this.albumOnly,
   });
 
   @override
@@ -538,7 +566,8 @@ class MediaInfo {
       durationMs.hashCode ^
       thumb.hashCode ^
       state.hashCode ^
-      viewOnce.hashCode;
+      viewOnce.hashCode ^
+      albumOnly.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -552,7 +581,8 @@ class MediaInfo {
           durationMs == other.durationMs &&
           thumb == other.thumb &&
           state == other.state &&
-          viewOnce == other.viewOnce;
+          viewOnce == other.viewOnce &&
+          albumOnly == other.albumOnly;
 }
 
 /// Enveloppe à déposer dans la table `envelopes` (l'identifiant sert de clé primaire : renvoi sans doublon).

@@ -41,6 +41,8 @@ pub struct MediaInfo {
     pub state: u8,
     /// Vue unique : 0 non, 1 pas encore ouverte, 2 ouverte, 3 en cours d'affichage, 4 expirée.
     pub view_once: u8,
+    /// Ajoutée directement à un album : dans Souvenirs, jamais dans la conversation.
+    pub album_only: bool,
 }
 
 impl From<core::ChatMessage> for ChatMessage {
@@ -63,6 +65,7 @@ impl From<core::ChatMessage> for ChatMessage {
                 thumb: x.thumb,
                 state: x.state,
                 view_once: x.view_once,
+                album_only: x.album_only,
             }),
             deleted: m.deleted,
             quote: m.quote.map(|q| Quote { text: q.text, thumb: q.thumb }),
@@ -289,6 +292,43 @@ pub fn chat_create_media(
                 reply_to: reply_to.as_deref(),
             },
         )?;
+        Ok(CreatedMedia {
+            message: m.into(),
+            upload: PendingUpload { message_id: u.message_id, path: u.path, size: u.size },
+        })
+    })
+}
+
+/// Photo ou vidéo ajoutée **directement à un album** (importée du téléphone) : chiffrée et envoyée comme les
+/// autres, rangée dans Souvenirs, jamais dans la conversation. `src` : fichier (vidéo), sinon `plain`.
+#[allow(clippy::too_many_arguments)]
+pub fn chat_create_album_media(
+    dir: String,
+    plain: Vec<u8>,
+    src: Option<String>,
+    kind: u8,
+    mime: String,
+    width: u32,
+    height: u32,
+    duration_ms: u32,
+    thumb: Vec<u8>,
+) -> anyhow::Result<CreatedMedia> {
+    with_device(|d| {
+        let m = foulov_core::chat_media::NewMedia {
+            kind,
+            mime: &mime,
+            width,
+            height,
+            duration_ms,
+            thumb: &thumb,
+            caption: "",
+            reply_to: None,
+        };
+        let dir = std::path::Path::new(&dir);
+        let (m, u) = match &src {
+            Some(src) => d.create_album_media_file(dir, std::path::Path::new(src), m)?,
+            None => d.create_album_media(dir, &plain, m)?,
+        };
         Ok(CreatedMedia {
             message: m.into(),
             upload: PendingUpload { message_id: u.message_id, path: u.path, size: u.size },

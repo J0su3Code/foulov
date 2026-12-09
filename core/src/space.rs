@@ -1073,6 +1073,7 @@ fn media_info(r: &rusqlite::Row<'_>, i: usize) -> rusqlite::Result<MediaInfo> {
         thumb: r.get(i + 5)?,
         state: r.get::<_, i64>(i + 6)? as u8,
         view_once: 0,
+        album_only: false,
     })
 }
 

@@ -9,109 +9,266 @@ import '../space/widgets.dart' show monthsLong;
 import 'chat_service.dart';
 import 'video_proxy.dart';
 
-/// Ouvre une photo (visionneuse avec zoom) ou une vidéo (lecteur) en plein écran.
-void openMediaViewer(BuildContext context, ChatService service, ChatMessage m) {
-  final who = m.fromMe ? 'Toi' : service.partnerLabel;
-  if (m.media!.kind == 2) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => VideoViewer(m: m, who: who),
-      ),
-    );
-    return;
+/// Peut s'ouvrir dans la visionneuse : photo ou vidéo, ni vue unique, ni supprimée, ni illisible.
+bool viewable(ChatMessage m) {
+  final md = m.media;
+  return md != null &&
+      (md.kind == 1 || md.kind == 2) &&
+      md.viewOnce == 0 &&
+      md.state != 3 &&
+      md.state != 4 &&
+      !m.deleted;
+}
+
+/// Ouvre une photo ou une vidéo en plein écran. On glisse ensuite d'un souvenir à l'autre, comme sur WhatsApp ou
+/// Google Photos : `items` donne la suite à parcourir (une grille de Souvenirs, un album), dans l'ordre affiché ;
+/// sans `items`, ce sont les photos et vidéos de la conversation, de la plus ancienne à la plus récente.
+void openMediaViewer(BuildContext context, ChatService service, ChatMessage m, {List<ChatMessage>? items}) {
+  final list = [
+    for (final x in items ?? service.messages.reversed)
+      if (viewable(x)) x,
+  ];
+  var at = list.indexWhere((x) => x.id == m.id);
+  if (at < 0) {
+    list
+      ..clear()
+      ..add(m);
+    at = 0;
   }
   Navigator.of(context).push(
     PageRouteBuilder<void>(
       opaque: false,
       barrierColor: Colors.black,
-      transitionDuration: const Duration(milliseconds: 260),
+      transitionDuration: const Duration(milliseconds: 220),
+      reverseTransitionDuration: const Duration(milliseconds: 180),
       pageBuilder: (_, a, _) => FadeTransition(
         opacity: a,
-        child: PhotoViewer(m: m, service: service, who: who),
+        child: MediaPager(service: service, items: list, initial: at),
       ),
     ),
   );
 }
 
-/// Plein écran : la photo occupe tout l'écran (proportions gardées), zoom au pincement jusqu'à ×5,
-/// fermeture par glissement vers le bas ou par le bouton.
-class PhotoViewer extends StatefulWidget {
-  const PhotoViewer({super.key, required this.m, required this.service, this.who = ''});
+/// Visionneuse plein écran : on glisse d'un souvenir à l'autre ; pincement ou double toucher pour zoomer ;
+/// glisser vers le bas pour fermer ; un toucher masque ou montre la barre.
+class MediaPager extends StatefulWidget {
+  const MediaPager({super.key, required this.service, required this.items, required this.initial});
 
-  final ChatMessage m;
   final ChatService service;
-
-  /// Qui l'a envoyée (« Toi » ou le prénom), affiché en haut comme sur WhatsApp.
-  final String who;
+  final List<ChatMessage> items;
+  final int initial;
 
   @override
-  State<PhotoViewer> createState() => PhotoViewerState();
+  State<MediaPager> createState() => _MediaPagerState();
 }
 
-class PhotoViewerState extends State<PhotoViewer> {
-  // Chargée une seule fois : la visionneuse ne redéchiffre pas la photo à chaque reconstruction.
-  late final Future<Uint8List?> _photo = widget.service.photo(widget.m.id);
+class _MediaPagerState extends State<MediaPager> {
+  late final _pages = PageController(initialPage: widget.initial);
+  late int _index = widget.initial;
 
-  /// Barre du haut et légende : un toucher les cache pour voir la photo seule.
+  /// Photo agrandie : on ne change pas de page et on ne ferme pas en glissant (on se déplace dans la photo).
+  bool _zoomed = false;
+
+  /// Barre du haut, légende et commandes vidéo.
   bool _chrome = true;
 
   @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  void _toggleChrome() => setState(() => _chrome = !_chrome);
+
+  @override
   Widget build(BuildContext context) {
-    final m = widget.m;
-    Widget fill(Uint8List bytes) => SizedBox.expand(
-      child: Image.memory(bytes, fit: BoxFit.contain, gaplessPlayback: true, filterQuality: FilterQuality.medium),
-    );
+    final m = widget.items[_index];
+    final who = m.fromMe ? 'Toi' : widget.service.partnerLabel;
+    final photo = m.media!.kind == 1;
     return Scaffold(
       backgroundColor: Colors.black,
-      // expand : sans cela, la pile prend la taille du bouton Fermer, et la photo avec.
       body: Stack(
         fit: StackFit.expand,
         children: [
-          Positioned.fill(
-            child: Dismissible(
-              key: ValueKey('v-${m.id}'),
-              direction: DismissDirection.down,
-              onDismissed: (_) => Navigator.of(context).pop(),
-              // Un toucher simple masque ou montre la barre ; le pincement zoome toujours.
-              child: GestureDetector(
-                onTap: () => setState(() => _chrome = !_chrome),
-                child: InteractiveViewer(
-                  maxScale: 5,
-                  child: Hero(
-                    tag: 'photo-${m.id}',
-                    child: FutureBuilder<Uint8List?>(
-                      future: _photo,
-                      builder: (context, snap) => fill(snap.data ?? m.media!.thumb),
-                    ),
-                  ),
-                ),
-              ),
+          Dismissible(
+            key: const ValueKey('viewer'),
+            direction: _zoomed ? DismissDirection.none : DismissDirection.down,
+            onDismissed: (_) => Navigator.of(context).pop(),
+            child: PageView.builder(
+              controller: _pages,
+              physics: _zoomed ? const NeverScrollableScrollPhysics() : const PageScrollPhysics(),
+              itemCount: widget.items.length,
+              onPageChanged: (i) => setState(() {
+                _index = i;
+                _zoomed = false;
+              }),
+              itemBuilder: (context, i) {
+                final x = widget.items[i];
+                return x.media!.kind == 2
+                    ? _VideoPage(
+                        key: ValueKey('v-${x.id}'),
+                        m: x,
+                        active: i == _index,
+                        chrome: _chrome,
+                        onTap: _toggleChrome,
+                        onChrome: (on) {
+                          if (mounted && _chrome != on) setState(() => _chrome = on);
+                        },
+                      )
+                    : _PhotoPage(
+                        key: ValueKey('p-${x.id}'),
+                        m: x,
+                        service: widget.service,
+                        onTap: _toggleChrome,
+                        onZoom: (z) {
+                          if (mounted && i == _index && z != _zoomed) setState(() => _zoomed = z);
+                        },
+                      );
+              },
             ),
           ),
           Positioned(
             top: 0,
             left: 0,
             right: 0,
-            child: ViewerBar(visible: _chrome, who: widget.who, sentAt: m.sentAt.toInt()),
+            child: ViewerBar(visible: _chrome, who: who, sentAt: m.sentAt.toInt()),
           ),
-          if (m.body.isNotEmpty && _chrome)
+          if (photo && m.body.isNotEmpty)
             Positioned(
               left: 0,
               right: 0,
               bottom: 0,
-              child: Container(
-                padding: EdgeInsets.fromLTRB(20, 16, 20, 16 + MediaQuery.paddingOf(context).bottom),
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.bottomCenter,
-                    end: Alignment.topCenter,
-                    colors: [Colors.black87, Colors.transparent],
-                  ),
+              child: IgnorePointer(
+                ignoring: !_chrome,
+                child: AnimatedOpacity(
+                  opacity: _chrome ? 1 : 0,
+                  duration: const Duration(milliseconds: 180),
+                  child: _Caption(text: m.body),
                 ),
-                child: Text(m.body, style: const TextStyle(color: Colors.white, fontSize: 16)),
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+class _Caption extends StatelessWidget {
+  const _Caption({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: EdgeInsets.fromLTRB(20, 24, 20, 16 + MediaQuery.paddingOf(context).bottom),
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.bottomCenter,
+        end: Alignment.topCenter,
+        colors: [Color(0xB3000000), Color(0x00000000)],
+      ),
+    ),
+    child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 16, height: 1.35)),
+  );
+}
+
+// ===================================================================== photo
+
+class _PhotoPage extends StatefulWidget {
+  const _PhotoPage({super.key, required this.m, required this.service, required this.onTap, required this.onZoom});
+
+  final ChatMessage m;
+  final ChatService service;
+  final VoidCallback onTap;
+  final ValueChanged<bool> onZoom;
+
+  @override
+  State<_PhotoPage> createState() => _PhotoPageState();
+}
+
+class _PhotoPageState extends State<_PhotoPage> with SingleTickerProviderStateMixin {
+  // Déchiffrée une seule fois : pas à chaque reconstruction.
+  late final Future<Uint8List?> _photo = widget.service.photo(widget.m.id);
+  final _zoom = TransformationController();
+  late final _anim = AnimationController(vsync: this, duration: const Duration(milliseconds: 220));
+  Animation<Matrix4>? _to;
+  Offset _tapAt = Offset.zero;
+  bool _zoomed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _zoom.addListener(_changed);
+    _anim.addListener(() {
+      final t = _to;
+      if (t != null) _zoom.value = t.value;
+    });
+  }
+
+  @override
+  void dispose() {
+    _anim.dispose();
+    _zoom.dispose();
+    super.dispose();
+  }
+
+  void _changed() {
+    final z = _zoom.value.getMaxScaleOnAxis() > 1.01;
+    if (z != _zoomed) {
+      _zoomed = z;
+      widget.onZoom(z);
+    }
+  }
+
+  /// Double toucher : agrandit là où l'on a touché, ou revient à la photo entière.
+  void _doubleTap() {
+    const s = 2.5;
+    final p = _tapAt;
+    final end = _zoomed
+        ? Matrix4.identity()
+        : (Matrix4.diagonal3Values(s, s, 1)..setTranslationRaw(-p.dx * (s - 1), -p.dy * (s - 1), 0));
+    _to = Matrix4Tween(
+      begin: _zoom.value,
+      end: end,
+    ).animate(CurvedAnimation(parent: _anim, curve: Curves.easeOutCubic));
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _zoom.value = end;
+    } else {
+      _anim.forward(from: 0);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final m = widget.m;
+    return GestureDetector(
+      onTap: widget.onTap,
+      onDoubleTapDown: (d) => _tapAt = d.localPosition,
+      onDoubleTap: _doubleTap,
+      child: InteractiveViewer(
+        transformationController: _zoom,
+        maxScale: 5,
+        child: SizedBox.expand(
+          child: Hero(
+            tag: 'photo-${m.id}',
+            child: FutureBuilder<Uint8List?>(
+              future: _photo,
+              builder: (context, snap) => Stack(
+                fit: StackFit.expand,
+                children: [
+                  Image.memory(
+                    snap.data ?? m.media!.thumb,
+                    fit: BoxFit.contain,
+                    gaplessPlayback: true,
+                    filterQuality: FilterQuality.medium,
+                  ),
+                  if (snap.connectionState == ConnectionState.done && snap.data == null)
+                    const Center(child: CircularProgressIndicator(color: Colors.white)),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -122,35 +279,55 @@ String formatDuration(int ms) {
   return '${t.inMinutes}:${(t.inSeconds % 60).toString().padLeft(2, '0')}';
 }
 
-/// Lecteur plein écran. La vidéo est lue depuis le serveur local qui la déchiffre à la volée :
-/// elle n'est jamais écrite en clair sur le téléphone.
-class VideoViewer extends StatefulWidget {
-  const VideoViewer({super.key, required this.m, this.who = ''});
+// ===================================================================== vidéo
+
+/// Vidéo d'une page. Lue depuis le serveur local qui la déchiffre à la volée (jamais écrite en clair) ; ouverte
+/// seulement quand sa page est affichée, fermée dès qu'on glisse ailleurs.
+class _VideoPage extends StatefulWidget {
+  const _VideoPage({
+    super.key,
+    required this.m,
+    required this.active,
+    required this.chrome,
+    required this.onTap,
+    required this.onChrome,
+  });
 
   final ChatMessage m;
-  final String who;
+  final bool active;
+  final bool chrome;
+  final VoidCallback onTap;
+  final ValueChanged<bool> onChrome;
 
   @override
-  State<VideoViewer> createState() => VideoViewerState();
+  State<_VideoPage> createState() => _VideoPageState();
 }
 
-class VideoViewerState extends State<VideoViewer> {
+class _VideoPageState extends State<_VideoPage> {
   VideoPlayerController? _c;
   bool _failed = false;
-  bool _controls = true;
   Timer? _hide;
 
   @override
   void initState() {
     super.initState();
-    _open();
+    if (widget.active) _open();
+  }
+
+  @override
+  void didUpdateWidget(_VideoPage old) {
+    super.didUpdateWidget(old);
+    if (widget.active && !old.active) _open();
+    if (!widget.active && old.active) _close();
+    if (widget.active && widget.chrome && !old.chrome) _hideSoon();
   }
 
   Future<void> _open() async {
+    if (_c != null) return;
     try {
       final c = VideoPlayerController.networkUrl(await VideoProxy.url(widget.m.id));
       await c.initialize();
-      if (!mounted) {
+      if (!mounted || !widget.active) {
         await c.dispose();
         return;
       }
@@ -165,10 +342,18 @@ class VideoViewerState extends State<VideoViewer> {
     }
   }
 
+  void _close() {
+    _hide?.cancel();
+    final c = _c;
+    _c = null;
+    c?.dispose();
+    if (mounted) setState(() {});
+  }
+
   void _hideSoon() {
     _hide?.cancel();
     _hide = Timer(const Duration(seconds: 3), () {
-      if (mounted && (_c?.value.isPlaying ?? false)) setState(() => _controls = false);
+      if (mounted && widget.active && (_c?.value.isPlaying ?? false)) widget.onChrome(false);
     });
   }
 
@@ -183,106 +368,114 @@ class VideoViewerState extends State<VideoViewer> {
   Widget build(BuildContext context) {
     final c = _c;
     final ready = c != null && c.value.isInitialized;
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () {
-          setState(() => _controls = !_controls);
-          if (_controls) _hideSoon();
-        },
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            if (ready)
-              Center(
-                child: AspectRatio(aspectRatio: c.value.aspectRatio, child: VideoPlayer(c)),
-              )
-            else
-              Center(
-                child: _failed
-                    ? const Text('Cette vidéo ne peut pas être lue.', style: TextStyle(color: Colors.white))
-                    : Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          Image.memory(widget.m.media!.thumb, fit: BoxFit.contain),
-                          const CircularProgressIndicator(color: Colors.white),
-                        ],
-                      ),
-              ),
-            AnimatedOpacity(
-              opacity: _controls ? 1 : 0,
-              duration: const Duration(milliseconds: 200),
-              child: IgnorePointer(
-                ignoring: !_controls,
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: widget.onTap,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (ready)
+            Center(
+              child: AspectRatio(aspectRatio: c.value.aspectRatio, child: VideoPlayer(c)),
+            )
+          else
+            Stack(
+              fit: StackFit.expand,
+              children: [
+                Image.memory(widget.m.media!.thumb, fit: BoxFit.contain, gaplessPlayback: true),
+                Center(
+                  child: _failed
+                      ? const Text('Cette vidéo ne peut pas être lue.', style: TextStyle(color: Colors.white))
+                      : widget.active
+                      ? const CircularProgressIndicator(color: Colors.white)
+                      : const Icon(Icons.play_circle_fill_rounded, size: 64, color: Colors.white),
+                ),
+              ],
+            ),
+          if (ready)
+            IgnorePointer(
+              ignoring: !widget.chrome,
+              child: AnimatedOpacity(
+                opacity: widget.chrome ? 1 : 0,
+                duration: const Duration(milliseconds: 180),
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
+                    Center(
+                      child: IconButton(
+                        iconSize: 64,
+                        tooltip: c.value.isPlaying ? 'Pause' : 'Lecture',
+                        icon: Icon(
+                          c.value.isPlaying ? Icons.pause_circle_filled_rounded : Icons.play_circle_fill_rounded,
+                          color: Colors.white,
+                        ),
+                        onPressed: () {
+                          c.value.isPlaying ? c.pause() : c.play();
+                          _hideSoon();
+                        },
+                      ),
+                    ),
                     Positioned(
-                      top: 0,
                       left: 0,
                       right: 0,
-                      child: ViewerBar(visible: true, who: widget.who, sentAt: widget.m.sentAt.toInt()),
-                    ),
-                    if (ready) ...[
-                      Center(
-                        child: IconButton(
-                          iconSize: 64,
-                          icon: Icon(
-                            c.value.isPlaying ? Icons.pause_circle_filled_rounded : Icons.play_circle_fill_rounded,
-                            color: Colors.white,
+                      bottom: 0,
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(16, 24, 16, 12 + bottom),
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.bottomCenter,
+                            end: Alignment.topCenter,
+                            colors: [Color(0xB3000000), Color(0x00000000)],
                           ),
-                          onPressed: () {
-                            c.value.isPlaying ? c.pause() : c.play();
-                            _hideSoon();
-                          },
                         ),
-                      ),
-                      Positioned(
-                        left: 16,
-                        right: 16,
-                        bottom: 16 + MediaQuery.paddingOf(context).bottom,
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             if (widget.m.body.isNotEmpty)
                               Padding(
-                                padding: const EdgeInsets.only(bottom: 10),
-                                child: Text(widget.m.body, style: const TextStyle(color: Colors.white, fontSize: 16)),
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: Text(
+                                  widget.m.body,
+                                  style: const TextStyle(color: Colors.white, fontSize: 16, height: 1.35),
+                                ),
                               ),
-                            VideoProgressIndicator(
-                              c,
-                              allowScrubbing: true,
-                              colors: VideoProgressColors(
-                                playedColor: Colors.white,
-                                bufferedColor: Colors.white38,
-                                backgroundColor: Colors.white12,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
                             Row(
                               children: [
                                 Text(
                                   formatDuration(c.value.position.inMilliseconds),
-                                  style: const TextStyle(color: Colors.white70),
+                                  style: const TextStyle(color: Colors.white, fontSize: 13),
                                 ),
-                                const Spacer(),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: VideoProgressIndicator(
+                                    c,
+                                    allowScrubbing: true,
+                                    padding: const EdgeInsets.symmetric(vertical: 10),
+                                    colors: const VideoProgressColors(
+                                      playedColor: Colors.white,
+                                      bufferedColor: Colors.white38,
+                                      backgroundColor: Colors.white12,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
                                 Text(
                                   formatDuration(c.value.duration.inMilliseconds),
-                                  style: const TextStyle(color: Colors.white70),
+                                  style: const TextStyle(color: Colors.white, fontSize: 13),
                                 ),
                               ],
                             ),
                           ],
                         ),
                       ),
-                    ],
+                    ),
                   ],
                 ),
               ),
             ),
-          ],
-        ),
+        ],
       ),
     );
   }

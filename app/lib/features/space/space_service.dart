@@ -110,6 +110,12 @@ class SpaceService extends ChangeNotifier {
     if (r.profileChanged || r.momentsChanged || r.lettersChanged || r.albumsChanged) _notify();
   }
 
+  /// Une photo ou vidéo d'album est arrivée : l'album, reçu parfois avant elle, la montre désormais.
+  Future<void> onAlbumMedia() async {
+    await _albums();
+    _notify();
+  }
+
   /// Un fichier vient d'être déposé ou téléchargé : s'il s'agit d'une photo du couple ou d'un instant, on rafraîchit.
   Future<void> onFile(String id) async {
     await Future.wait([_pictures(), _moments(), _history()]);

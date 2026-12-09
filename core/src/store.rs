@@ -188,6 +188,11 @@ fn migrate(conn: &Connection) -> Result<(), StoreError> {
     if !has_view_once {
         conn.execute_batch("ALTER TABLE media ADD COLUMN view_once INTEGER NOT NULL DEFAULT 0")?;
     }
+    // Photo ou vidéo ajoutée directement à un album (depuis le téléphone) : dans Souvenirs, pas dans la conversation.
+    let has_album_only: bool = conn.prepare("SELECT 1 FROM pragma_table_info('media') WHERE name = 'album_only'")?.exists([])?;
+    if !has_album_only {
+        conn.execute_batch("ALTER TABLE media ADD COLUMN album_only INTEGER NOT NULL DEFAULT 0")?;
+    }
     Ok(())
 }
 

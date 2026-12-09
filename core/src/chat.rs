@@ -42,7 +42,7 @@ pub mod pb {
 
     #[derive(Clone, PartialEq, prost::Message)]
     pub struct Content {
-        #[prost(oneof = "Body", tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22")]
+        #[prost(oneof = "Body", tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23")]
         pub body: Option<Body>,
     }
 
@@ -98,6 +98,11 @@ pub mod pb {
         /// La vue unique a été ouverte (puis détruite) chez le destinataire.
         #[prost(message, tag = "22")]
         ViewOnceOpened(Ref),
+        /// Photo ou vidéo ajoutée directement à un album (importée du téléphone, comme un album partagé) : elle va
+        /// dans Souvenirs, pas dans la conversation. Numéro à part : une version qui ne la connaît pas la garde de
+        /// côté au lieu de l'afficher dans la conversation.
+        #[prost(message, tag = "23")]
+        AlbumMedia(Media),
     }
 
     #[derive(Clone, PartialEq, prost::Message)]
@@ -368,6 +373,8 @@ pub struct MediaInfo {
     pub state: u8,
     /// Vue unique : 0 non, 1 pas encore ouverte, 2 ouverte, 3 en cours d'affichage, 4 expirée.
     pub view_once: u8,
+    /// Ajoutée directement à un album : visible dans Souvenirs, jamais dans la conversation.
+    pub album_only: bool,
 }
 
 /// Un message de l'historique local.
@@ -540,6 +547,7 @@ pub(crate) fn row_to_message(r: &rusqlite::Row<'_>) -> rusqlite::Result<ChatMess
             thumb: r.get(13)?,
             state: r.get::<_, i64>(14)? as u8,
             view_once: r.get::<_, Option<i64>>(19)?.unwrap_or(0) as u8,
+            album_only: r.get::<_, Option<i64>>(20)?.unwrap_or(0) == 1,
         }),
         None => None,
     };
@@ -615,7 +623,7 @@ pub(crate) fn kv_set(c: &rusqlite::Connection, k: &str, v: Option<&str>, at: u64
 /// Message et, s'il y en a une, sa photo ou vidéo.
 pub(crate) const SELECT: &str = "SELECT m.id, m.from_me, m.body, m.reply_to, m.sent_at, m.status, m.my_reaction, \
     m.their_reaction, md.kind, md.mime, md.width, md.height, md.duration_ms, md.thumb, md.state, m.deleted, \
-    m.quote_text, m.quote_thumb, m.edited_at, md.view_once FROM messages m LEFT JOIN media md ON md.message_id = m.id";
+    m.quote_text, m.quote_thumb, m.edited_at, md.view_once, md.album_only FROM messages m LEFT JOIN media md ON md.message_id = m.id";
 
 impl Device {
     pub(crate) fn enqueue(&mut self, partner: &str, body: pb::Body, message_id: Option<&str>) -> R<Outgoing> {
@@ -924,14 +932,15 @@ impl Device {
                     .map_err(db)?;
                 Ok(Received::Updated(if n > 0 { vec![id] } else { vec![] }))
             }
-            pb::Body::Media(m) => crate::chat_media::apply_media(&c, m, false),
-            pb::Body::ViewOnce(m) => crate::chat_media::apply_media(&c, m, true),
+            pb::Body::Media(m) => crate::chat_media::apply_media(&c, m, false, false),
+            pb::Body::ViewOnce(m) => crate::chat_media::apply_media(&c, m, true, false),
+            pb::Body::AlbumMedia(m) => crate::chat_media::apply_media(&c, m, false, true),
             pb::Body::ViewOnceOpened(x) => crate::chat_media::apply_view_once_opened(&c, x),
             pb::Body::Sticker(m) => {
                 if m.kind != crate::chat_media::KIND_STICKER as u32 {
                     return Err(DeviceError::BadMessage);
                 }
-                crate::chat_media::apply_media(&c, m, false)
+                crate::chat_media::apply_media(&c, m, false, false)
             }
             pb::Body::Edit(e) => {
                 let id = id_from_wire(&e.target).ok_or(DeviceError::BadMessage)?;
@@ -1159,13 +1168,15 @@ impl Device {
         })
     }
 
-    /// Historique, du plus récent au plus ancien. `before` : (sent_at, id) du dernier message déjà chargé.
+    /// Historique de la conversation, du plus récent au plus ancien. `before` : (sent_at, id) du dernier message
+    /// déjà chargé. Sans les photos ajoutées directement à un album (elles sont dans Souvenirs).
     pub fn messages(&self, before: Option<(i64, String)>, limit: u32) -> R<Vec<ChatMessage>> {
         let c = self.store.conn.lock();
         let (sa, id) = before.unwrap_or((i64::MAX, String::new()));
         let mut st = c
             .prepare(&format!(
-                "{SELECT} WHERE (m.sent_at, m.id) < (?1, ?2) ORDER BY m.sent_at DESC, m.id DESC LIMIT ?3"
+                "{SELECT} WHERE (m.sent_at, m.id) < (?1, ?2) AND coalesce(md.album_only, 0) = 0
+                 ORDER BY m.sent_at DESC, m.id DESC LIMIT ?3"
             ))
             .map_err(db)?;
         let rows = st.query_map(params![sa, id, limit.min(500)], row_to_message).map_err(db)?;
@@ -1184,7 +1195,12 @@ impl Device {
     /// Messages reçus pas encore lus.
     pub fn unread(&self) -> R<Vec<String>> {
         let c = self.store.conn.lock();
-        let mut st = c.prepare("SELECT id FROM messages WHERE from_me = 0 AND status = 0 ORDER BY sent_at").map_err(db)?;
+        let mut st = c
+            .prepare(
+                "SELECT id FROM messages WHERE from_me = 0 AND status = 0
+                   AND id NOT IN (SELECT message_id FROM media WHERE album_only = 1) ORDER BY sent_at",
+            )
+            .map_err(db)?;
         let rows = st.query_map([], |r| r.get(0)).map_err(db)?;
         rows.collect::<Result<_, _>>().map_err(db)
     }

@@ -19,6 +19,7 @@ fn info(m: foulov_core::chat::MediaInfo) -> MediaInfo {
         thumb: m.thumb,
         state: m.state,
         view_once: m.view_once,
+        album_only: m.album_only,
     }
 }
 

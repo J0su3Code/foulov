@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../src/rust/api/chat.dart';
 import '../../src/rust/api/space.dart';
 import '../../theme/foulov_theme.dart';
 import '../chat/chat_service.dart';
+import '../chat/media_preview.dart' show isVideoFile;
 import '../chat/media_viewer.dart';
 import '../chat/voice.dart';
 import 'edit_profile_screen.dart';
@@ -232,6 +234,7 @@ class _MediaGridState extends State<MediaGrid> {
                     _Tile(
                       m: m,
                       chat: widget.chat,
+                      all: _items,
                       selected: widget.selection?.value.contains(m.id),
                       onSelect: widget.selection == null
                           ? null
@@ -253,10 +256,13 @@ class _MediaGridState extends State<MediaGrid> {
 }
 
 class _Tile extends StatelessWidget {
-  const _Tile({required this.m, required this.chat, this.selected, this.onSelect});
+  const _Tile({required this.m, required this.chat, required this.all, this.selected, this.onSelect});
 
   final ChatMessage m;
   final ChatService chat;
+
+  /// Toute la grille : dans la visionneuse, on glisse de l'un à l'autre dans cet ordre.
+  final List<ChatMessage> all;
   final bool? selected;
   final VoidCallback? onSelect;
 
@@ -271,7 +277,7 @@ class _Tile extends StatelessWidget {
           onTap:
               onSelect ??
               (ready
-                  ? () => openMediaViewer(context, chat, m)
+                  ? () => openMediaViewer(context, chat, m, items: all)
                   : () => ScaffoldMessenger.of(context)
                       ..hideCurrentSnackBar()
                       ..showSnackBar(const SnackBar(content: Text('Encore en cours de téléchargement…')))),
@@ -327,9 +333,10 @@ class _Tile extends StatelessWidget {
 }
 
 class _Empty extends StatelessWidget {
-  const _Empty({this.album = false});
+  const _Empty({this.album = false, this.onAdd});
 
   final bool album;
+  final VoidCallback? onAdd;
 
   @override
   Widget build(BuildContext context) {
@@ -356,6 +363,14 @@ class _Empty extends StatelessWidget {
             textAlign: TextAlign.center,
             style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant, height: 1.4),
           ),
+          if (onAdd != null) ...[
+            const SizedBox(height: 24),
+            FilledButton.icon(
+              onPressed: onAdd,
+              icon: const Icon(Icons.add_photo_alternate_outlined),
+              label: const Text('Ajouter des photos'),
+            ),
+          ],
         ],
       ),
     );
@@ -509,7 +524,8 @@ class _NewAlbum extends StatelessWidget {
   );
 }
 
-/// Nouvel album : un titre, puis le choix des photos et vidéos.
+/// Nouvel album, comme sur Google Photos : un titre, l'album est créé aussitôt, puis on y ajoute des photos et
+/// vidéos (du téléphone ou de vos messages).
 Future<void> createAlbum(BuildContext context, ChatService chat) async {
   final title = await editText(
     context,
@@ -519,14 +535,12 @@ Future<void> createAlbum(BuildContext context, ChatService chat) async {
     help: 'Par exemple : « Lisbonne 2025 ».',
   );
   if (title == null || title.trim().isEmpty || !context.mounted) return;
-  final items = await pickMedia(context, chat, const {});
-  if (items == null || !context.mounted) return;
   try {
-    final a = await chat.space.saveAlbum(title: title, items: items);
+    final a = await chat.space.saveAlbum(title: title, items: const []);
     if (context.mounted) {
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => AlbumScreen(chat: chat, id: a.id),
+          builder: (_) => AlbumScreen(chat: chat, id: a.id, addNow: true),
         ),
       );
     }
@@ -534,6 +548,141 @@ Future<void> createAlbum(BuildContext context, ChatService chat) async {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('L\'album n\'a pas pu être créé.')));
     }
+  }
+}
+
+/// « Ajouter à l'album » : depuis la galerie du téléphone ou depuis vos messages.
+Future<void> addToAlbum(BuildContext context, ChatService chat, String albumId) async {
+  final source = await showModalBottomSheet<String>(
+    context: context,
+    showDragHandle: true,
+    builder: (context) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+              child: Text('Ajouter à l\'album', style: Theme.of(context).textTheme.titleMedium),
+            ),
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Galerie du téléphone'),
+              subtitle: const Text('Photos et vidéos de ton téléphone'),
+              onTap: () => Navigator.pop(context, 'phone'),
+            ),
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+              leading: const Icon(Icons.chat_bubble_outline_rounded),
+              title: const Text('Vos messages'),
+              subtitle: const Text('Ce que vous vous êtes déjà envoyé'),
+              onTap: () => Navigator.pop(context, 'chat'),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+  if (source == null || !context.mounted) return;
+  Album? current() => chat.space.albums.where((x) => x.id == albumId).firstOrNull;
+  if (source == 'chat') {
+    final a = current();
+    if (a == null) return;
+    final items = await pickMedia(context, chat, a.items.toSet());
+    if (items == null) return;
+    final now = current() ?? a;
+    // Les souvenirs déjà présents gardent leur place ; les nouveaux s'ajoutent à la fin.
+    final keep = [
+      for (final i in now.items)
+        if (items.contains(i)) i,
+    ];
+    final added = [
+      for (final i in items)
+        if (!now.items.contains(i)) i,
+    ];
+    await chat.space.saveAlbum(id: now.id, title: now.title, items: [...keep, ...added]);
+    return;
+  }
+  final List<XFile> files;
+  try {
+    files = await ImagePicker().pickMultipleMedia(limit: 100, requestFullMetadata: false);
+  } catch (_) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Autorise l\'accès aux photos dans les réglages du téléphone.')));
+    }
+    return;
+  }
+  if (files.isEmpty || !context.mounted) return;
+  final progress = ValueNotifier<(int, double)>((0, 0));
+  final messenger = ScaffoldMessenger.of(context);
+  final nav = Navigator.of(context, rootNavigator: true);
+  unawaited(
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => PopScope(
+        canPop: false,
+        child: AlertDialog(
+          content: ValueListenableBuilder(
+            valueListenable: progress,
+            builder: (context, p, _) => Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  files.length == 1 ? 'Ajout à l\'album…' : 'Ajout à l\'album… ${p.$1 + 1} sur ${files.length}',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 16),
+                LinearProgressIndicator(value: (p.$1 + p.$2) / files.length),
+                const SizedBox(height: 12),
+                Text(
+                  'Chiffrées sur ce téléphone avant de partir.',
+                  style: TextStyle(fontSize: 13, color: context.cs.onSurfaceVariant),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  final ids = <String>[];
+  var failed = 0;
+  for (final (i, f) in files.indexed) {
+    progress.value = (i, 0);
+    try {
+      ids.add(
+        await chat.addAlbumMedia(f.path, video: isVideoFile(f), onProgress: (x) => progress.value = (i, x.clamp(0, 1))),
+      );
+    } catch (_) {
+      failed++;
+    }
+  }
+  try {
+    final a = current();
+    if (a != null && ids.isNotEmpty) {
+      await chat.space.saveAlbum(id: a.id, title: a.title, items: [...a.items, ...ids]);
+    }
+  } catch (_) {
+    failed = files.length;
+  } finally {
+    nav.pop();
+    progress.dispose();
+  }
+  if (failed > 0) {
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          failed == 1 ? 'Un élément n\'a pas pu être ajouté.' : '$failed éléments n\'ont pas pu être ajoutés.',
+        ),
+      ),
+    );
   }
 }
 
@@ -581,79 +730,91 @@ class _PickMediaState extends State<_PickMedia> {
   );
 }
 
-class AlbumScreen extends StatelessWidget {
-  const AlbumScreen({super.key, required this.chat, required this.id});
+class AlbumScreen extends StatefulWidget {
+  const AlbumScreen({super.key, required this.chat, required this.id, this.addNow = false});
 
   final ChatService chat;
   final String id;
 
+  /// Album tout juste créé : on propose aussitôt d'y ajouter des souvenirs.
+  final bool addNow;
+
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: chat.space,
-    builder: (context, _) {
-      final a = chat.space.albums.where((x) => x.id == id).firstOrNull;
-      if (a == null) {
-        // Supprimé (ici ou par l'autre).
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (context.mounted) Navigator.of(context).maybePop();
-        });
-        return const Scaffold();
-      }
-      return Scaffold(
-        appBar: AppBar(
-          title: Text(a.title),
-          actions: [
-            IconButton(
-              tooltip: 'Ajouter des souvenirs',
-              icon: const Icon(Icons.add_photo_alternate_outlined),
-              onPressed: () async {
-                final items = await pickMedia(context, chat, a.items.toSet());
-                if (items == null) return;
-                // Les souvenirs déjà présents gardent leur place ; les nouveaux s'ajoutent à la fin.
-                final keep = [
-                  for (final i in a.items)
-                    if (items.contains(i)) i,
-                ];
-                final added = [
-                  for (final i in items)
-                    if (!a.items.contains(i)) i,
-                ];
-                await chat.space.saveAlbum(id: a.id, title: a.title, items: [...keep, ...added]);
-              },
-            ),
-            PopupMenuButton<String>(
-              onSelected: (v) async {
-                if (v == 'rename') {
-                  final t = await editText(context, title: 'Renommer l\'album', initial: a.title, max: 60);
-                  if (t != null && t.trim().isNotEmpty) await chat.space.saveAlbum(id: a.id, title: t, items: a.items);
-                } else if (v == 'delete') {
-                  final ok = await showDialog<bool>(
-                    context: context,
-                    builder: (context) => AlertDialog(
-                      title: const Text('Supprimer cet album ?'),
-                      content: const Text(
-                        'Les photos et vidéos restent dans vos souvenirs. Seul l\'album disparaît, chez vous deux.',
+  State<AlbumScreen> createState() => _AlbumScreenState();
+}
+
+class _AlbumScreenState extends State<AlbumScreen> {
+  @override
+  void initState() {
+    super.initState();
+    if (widget.addNow) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) addToAlbum(context, widget.chat, widget.id);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final chat = widget.chat;
+    return ListenableBuilder(
+      listenable: chat.space,
+      builder: (context, _) {
+        final a = chat.space.albums.where((x) => x.id == widget.id).firstOrNull;
+        if (a == null) {
+          // Supprimé (ici ou par l'autre).
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (context.mounted) Navigator.of(context).maybePop();
+          });
+          return const Scaffold();
+        }
+        return Scaffold(
+          appBar: AppBar(
+            title: Text(a.title),
+            actions: [
+              IconButton(
+                tooltip: 'Ajouter des souvenirs',
+                icon: const Icon(Icons.add_photo_alternate_outlined),
+                onPressed: () => addToAlbum(context, chat, a.id),
+              ),
+              PopupMenuButton<String>(
+                onSelected: (v) async {
+                  if (v == 'rename') {
+                    final t = await editText(context, title: 'Renommer l\'album', initial: a.title, max: 60);
+                    if (t != null && t.trim().isNotEmpty) {
+                      await chat.space.saveAlbum(id: a.id, title: t, items: a.items);
+                    }
+                  } else if (v == 'delete') {
+                    final ok = await showDialog<bool>(
+                      context: context,
+                      builder: (context) => AlertDialog(
+                        title: const Text('Supprimer cet album ?'),
+                        content: const Text(
+                          'Les photos et vidéos restent dans vos souvenirs. Seul l\'album disparaît, chez vous deux.',
+                        ),
+                        actions: [
+                          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Annuler')),
+                          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Supprimer')),
+                        ],
                       ),
-                      actions: [
-                        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Annuler')),
-                        TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Supprimer')),
-                      ],
-                    ),
-                  );
-                  if (ok == true) await chat.space.deleteAlbum(a.id);
-                }
-              },
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'rename', child: Text('Renommer')),
-                PopupMenuItem(value: 'delete', child: Text('Supprimer l\'album')),
-              ],
-            ),
-          ],
-        ),
-        body: MediaGrid(chat: chat, only: a.items),
-      );
-    },
-  );
+                    );
+                    if (ok == true) await chat.space.deleteAlbum(a.id);
+                  }
+                },
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: 'rename', child: Text('Renommer')),
+                  PopupMenuItem(value: 'delete', child: Text('Supprimer l\'album')),
+                ],
+              ),
+            ],
+          ),
+          body: a.items.isEmpty
+              ? _Empty(album: true, onAdd: () => addToAlbum(context, chat, a.id))
+              : MediaGrid(chat: chat, only: a.items),
+        );
+      },
+    );
+  }
 }
 
 // ===================================================================== vocaux
