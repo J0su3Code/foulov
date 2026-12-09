@@ -91,6 +91,13 @@
 - Thème sans aperçu → `personalize_screen.dart` réorganisé comme WhatsApp (pages Bulle / Fond d'écran avec aperçu).
 - Stickers trop grands → 1/3 de la largeur (160 px max), heure dessous en pastille (`_StickerBubble`).
 ### En cours
+- (9 déc., retour sur la refonte) L'utilisateur a eu du mal à trouver la messagerie : il veut arriver sur le profil
+  du couple (comme avant) et voir d'un coup d'œil où est quoi, sans avoir à lire → accueil « Nous » réorganisé
+  (`nous_screen.dart`) : profil du couple en tête (couverture arrondie si elle existe, photo à deux 104 px, prénoms,
+  « N jours ensemble » ou pastille « Ajouter votre date »), puis trois gros boutons à icône comme une fiche contact
+  WhatsApp : **Message** (rouge, pastille des non-lus), Instant, Lettre (ouvre directement l'écriture). Ensuite les
+  sections Messages (dernier message), Instants, Vous deux. Bouton appareil photo de la barre retiré (doublon).
+  Vu sur Pixel 8 (sans couverture, jour et nuit) et sur le compte démo Pixel_7a (avec couverture et date).
 - Refonte de l'app sur `refonte-app` : à valider par l'utilisateur, puis 1.0.0+6. Pas encore revus en détail :
   personnalisation (cartes de thèmes encore en dégradé, c'est voulu : ce sont des thèmes au choix), visionneuse
   d'instants, création d'instant, écrans d'appairage (besoin d'un compte neuf), verrou, phrase de 24 mots.
