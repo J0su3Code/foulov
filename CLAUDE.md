@@ -31,7 +31,8 @@ Messagerie privée chiffrée de bout en bout pour un couple. Android en test fer
 - `app/lib/features/letter/` : moteur des lettres repris de l'app Lettre Ouverte (papier par shader `app/shaders/paper.frag`,
   écritures, encres, atelier). Les valeurs `db` du style voyagent avec la lettre : ne jamais les renommer.
 - `tools/stickers/` : préparer et déposer le pack de stickers sur R2.
-- Fiche Play : `docs/play/2026-12/` (icône, image de présentation, captures 1080×1920, description, guide `index.html`).
+- Fiche Play : `docs/play/2026-12/` (icône, image de présentation, captures 1080×1920, description, guide `index.html`
+  = publier en production pas à pas : pays, fiche, release, notes de version, envoi pour examen).
 - `app/lib/features/intro/launch_splash.dart` + `app/shaders/heart_draw.frag` : le logo qui se dessine au démarrage
   (carte de progression `assets/splash/heart_map.png`). Le splash natif est volontairement vide (`blank.png`).
 - Mesurer : build avec `--dart-define=FOULOV_PERF=true`, lignes `[PERF]` dans logcat (`app/lib/core/perf_log.dart`).

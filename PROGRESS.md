@@ -1,6 +1,10 @@
 # Suivi FouLove
 
-## État actuel (9 déc. 2026)
+## État actuel (10 déc. 2026)
+- **Accès production accordé** (10 déc.). AAB de production prêt : **1.0.0+7** (`~/Desktop/FouLove-1.0.0-build7.aab`,
+  même clé d'envoi que les précédents). Guide pas à pas : `docs/play/2026-12/index.html` (pays de production, fiche,
+  release, notes de version fr-FR, tout envoyer pour examen en une fois). Après la mise en ligne : `playLive: true`
+  dans `site/src/site.ts` + `vercel deploy --prod` (à faire quand l'utilisateur le demande), puis `git push`.
 - Test fermé Google Play. Dernier AAB : **1.0.0+5** (`~/Desktop/FouLove-1.0.0-build5.aab`) : audit de sécurité,
   appairage par lien, vue unique, panneau émojis. Ordre de sortie : site (`vercel deploy --prod`, pour les liens
   d'app) → AAB sur Play → `git push` (le rapport d'audit devient public) → plus tard couper « Allow public access »

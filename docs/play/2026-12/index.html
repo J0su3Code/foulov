@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FouLove : mettre à jour la fiche Google Play</title><style>
+<title>FouLove : publier en production</title><style>
 @font-face{font-family:D;src:url("../../../app/assets/fonts/InterDisplay-Bold.ttf");font-weight:700}
 @font-face{font-family:T;src:url("../../../app/assets/fonts/Inter-Regular.ttf");font-weight:400}
 @font-face{font-family:T;src:url("../../../app/assets/fonts/Inter-SemiBold.ttf");font-weight:600}
@@ -29,21 +29,34 @@ figcaption{font-size:13px;color:var(--mut);margin-top:6px}
 .file{font:600 14px T;background:var(--soft);padding:2px 7px;border-radius:6px}
 .check li{list-style:none;margin-left:-22px} .check li::before{content:"☐  ";color:var(--mut)}
 @media (max-width:640px){.caps{grid-template-columns:repeat(2,1fr)} .assets{grid-template-columns:1fr}}
+.tip{background:var(--soft);border-left:4px solid var(--ok);padding:14px 18px;border-radius:12px;margin:12px 0}
+.tip b{color:var(--ok)}
+.tag{display:inline-block;font:600 12px T;border-radius:999px;padding:2px 9px;margin-left:8px;vertical-align:middle;background:var(--soft);color:var(--mut);border:1px solid var(--line)}
 </style></head><body><main>
-<h1>Mettre à jour la <em>fiche Google Play</em></h1>
-<p class="lead">Nouvelle icône, image de présentation, 8 captures et description. Suis les étapes dans l'ordre. Tous les fichiers sont dans le dossier <span class="file">docs/play/2026-12</span>.</p>
+<h1>Publier FouLove <em>en production</em></h1>
+<p class="lead">Google a accordé l'accès à la production. Ce guide met en ligne la version <b>1.0.0 (7)</b> pour tout le monde, avec la nouvelle fiche. Suis les étapes dans l'ordre ; tout part pour examen <b>en une seule fois</b>, à l'étape 9.</p>
 
-<div class="alert"><b>Enregistre, mais n'envoie pas encore pour examen.</b><br>
-La version 6 et ta demande d'accès à la production sont en cours d'examen. D'après l'aide de Google, envoyer de nouvelles modifications pendant un examen peut <b>remettre l'app en fin de file</b>, et le délai repart du dernier envoi.
-Tu prépares tout maintenant, tu cliques sur <span class="path">Enregistrer</span>, et tu n'envoies que lorsque la version 6 est validée (étape 6).</div>
+<div class="alert"><b>Le fichier à envoyer est prêt :</b> <span class="file">FouLove-1.0.0-build7.aab</span>, sur ton Bureau (107 Mo, signé avec la même clé que les versions précédentes).<br>
+Les images de la fiche sont dans <span class="file">docs/play/2026-12</span>, à côté de ce guide.</div>
 
-<section><h2><span class="n">1</span>Ouvrir la fiche</h2>
+<div class="tip"><b>Plus besoin d'attendre.</b> Le conseil d'avant (« enregistrer sans envoyer ») servait à ne pas retarder l'examen de la demande d'accès à la production. Elle est accordée : tu peux maintenant tout envoyer, même si la version 6 est encore en examen. La version 7 la remplace.</div>
+
+<section><h2><span class="n">1</span>Ouvrir la console</h2>
 <a class="btn" href="https://play.google.com/console" target="_blank">Ouvrir la Play Console</a>
 <ol><li>Choisis l'app <b>FouLove</b>.</li>
-<li>Dans le menu de gauche : <span class="path">Développer l'audience</span> › <span class="path">Présence sur le Store</span> › <span class="path">Fiche principale du Store</span>.
-<br><span class="mut">Si les noms diffèrent un peu, tape « Fiche principale » dans la barre de recherche en haut de la console.</span></li></ol></section>
+<li>Menu de gauche : <span class="path">Vue d'ensemble de la publication</span>. Regarde ce qui attend.
+<ul><li>Si tu y vois un groupe <b>« Enregistré pour plus tard »</b> (les changements de fiche que tu as mis de côté), clique dessus et <b>remets-le</b> avec les modifications à envoyer.</li>
+<li>Si la version 6 est encore « En cours d'examen », ce n'est pas grave : ne touche à rien, continue.</li></ul></li></ol></section>
 
-<section><h2><span class="n">2</span>Les textes</h2>
+<section><h2><span class="n">2</span>Les pays de la production</h2>
+<p>La production a sa propre liste de pays : celle du test fermé ne compte pas. Sans pays, personne ne voit l'app.</p>
+<ol><li>Menu de gauche : <span class="path">Tester et publier</span> › <span class="path">Production</span> (ou tape « Production » dans la recherche).</li>
+<li>Onglet <span class="path">Pays/régions</span> › <span class="path">Ajouter des pays/régions</span>.</li>
+<li>Coche <b>tout</b> (case en haut de la liste), puis <span class="path">Ajouter des pays/régions</span> › confirme.
+<br><span class="mut">L'app est en français, mais rien n'empêche un couple francophone à l'étranger de la trouver. Tu peux aussi ne cocher que les pays de ton choix.</span></li></ol></section>
+
+<section><h2><span class="n">3</span>Fiche : les textes <span class="tag">déjà fait ? passe</span></h2>
+<p>Dans le menu de gauche : <span class="path">Développer l'audience</span> › <span class="path">Présence sur le Store</span> › <span class="path">Fiche principale du Store</span> (ou tape « Fiche principale » dans la recherche de la console). Clique sur <span class="path">Enregistrer</span> en bas quand c'est fait, sans rien envoyer : tout partira ensemble à l'étape 9.</p>
 <ul><li><b>Nom de l'application</b> : ne change rien (« FouLove »).</li>
 <li><b>Brève description</b> : ne change rien. Pour vérifier, elle doit être exactement :</li></ul>
 <div class="copy"><div class="bar"><span>Brève description (80 max) · 77 caractères</span><button onclick="cp('short',this)">Copier</button></div><pre id="short">La messagerie privée du couple, chiffrée de bout en bout. Rien que vous deux.</pre></div>
@@ -76,12 +89,12 @@ Des lettres mises en page comme sur papier : choisissez le papier, l&#x27;écrit
 FouLove ne demande ni votre numéro de téléphone, ni votre carnet d&#x27;adresses. Vous vous connectez avec Google ou un code reçu par e-mail.</pre></div>
 </section>
 
-<section><h2><span class="n">3</span>Icône et image de présentation</h2>
+<section><h2><span class="n">4</span>Fiche : icône et image <span class="tag">déjà fait ? passe</span></h2>
 <p>Plus bas sur la même page, partie <b>Éléments graphiques</b>. Pour chacun : survole l'image actuelle, supprime-la (corbeille), puis dépose le nouveau fichier.</p>
 <div class="assets"><figure><img src="icone-512.png" alt=""><figcaption><b>Icône de l'application</b><br><span class="file">icone-512.png</span><br>512 × 512, identique à l'icône du téléphone.</figcaption></figure>
 <figure><img src="image-presentation-1024x500.png" alt=""><figcaption><b>Image de présentation</b><br><span class="file">image-presentation-1024x500.png</span><br>1024 × 500.</figcaption></figure></div></section>
 
-<section><h2><span class="n">4</span>Les 8 captures d'écran</h2>
+<section><h2><span class="n">5</span>Fiche : les 8 captures <span class="tag">déjà fait ? passe</span></h2>
 <p>Partie <b>Captures d'écran du téléphone</b> :</p>
 <ol><li>Supprime les <b>7 anciennes</b> (design rose).</li>
 <li>Dépose les 8 fichiers du dossier <span class="file">captures</span> : <span class="file">1.png</span> à <span class="file">8.png</span>.</li>
@@ -90,34 +103,56 @@ FouLove ne demande ni votre numéro de téléphone, ni votre carnet d&#x27;adres
 <div class="caps"><figure><img src="captures/1.png" alt=""><figcaption><b>1.</b> Rien que vous deux</figcaption></figure><figure><img src="captures/2.png" alt=""><figcaption><b>2.</b> Votre bulle à deux</figcaption></figure><figure><img src="captures/3.png" alt=""><figcaption><b>3.</b> Votre style</figcaption></figure><figure><img src="captures/4.png" alt=""><figcaption><b>4.</b> Tous vos souvenirs</figcaption></figure><figure><img src="captures/5.png" alt=""><figcaption><b>5.</b> Les mots qui comptent</figcaption></figure><figure><img src="captures/6.png" alt=""><figcaption><b>6.</b> Votre histoire</figcaption></figure><figure><img src="captures/7.png" alt=""><figcaption><b>7.</b> Le jour comme la nuit</figcaption></figure><figure><img src="captures/8.png" alt=""><figcaption><b>8.</b> Pas même nous</figcaption></figure></div>
 <p class="mut">Faites sur le compte démo Inès et Sami. Format exigé par Play : 1080 × 1920 (9:16), sans transparence.</p></section>
 
-<section><h2><span class="n">5</span>Enregistrer</h2>
-<ol><li>En bas de la page : <span class="path">Enregistrer</span>. <b>Pas</b> « Envoyer pour examen ».</li>
-<li>Va dans <span class="path">Vue d'ensemble de la publication</span> (menu de gauche). Tes changements de fiche apparaissent dans <b>« Modifications non envoyées pour examen »</b>. Laisse-les là.</li>
-<li>Si un bouton <span class="path">Enregistrer pour plus tard</span> apparaît sur ce groupe, tu peux l'utiliser : ça les met de côté proprement.</li></ol></section>
 
-<section><h2><span class="n">6</span>Quand la version 6 est validée</h2>
-<ol><li>Tu reçois un e-mail de Google, ou tu vois l'état « Publiée » dans <span class="path">Vue d'ensemble de la publication</span>.</li>
-<li>Reviens sur cette page : clique sur <span class="path">Envoyer les modifications pour examen</span>.</li>
-<li>Une fois la fiche validée, la nouvelle icône et les captures apparaissent sur Play (cela peut prendre quelques heures de plus pour s'afficher partout).</li></ol></section>
-
-<section><h2><span class="n">7</span>Pour la sortie en production</h2>
-<p>Quand l'accès à la production est accordé et que tu crées la version de production, colle ces notes dans « Notes de version », langue <b>fr-FR</b> :</p>
-<div class="copy"><div class="bar"><span>Notes de version (500 max) · 488 caractères</span><button onclick="cp('notes',this)">Copier</button></div><pre id="notes">FouLove fait peau neuve !
+<section><h2><span class="n">6</span>Créer la version de production</h2>
+<ol><li>Toujours dans <span class="path">Production</span>, onglet <span class="path">Versions</span> : <span class="path">Créer une release</span> (en haut à droite).</li>
+<li>Si on te propose <b>la signature d'apps par Google Play</b> : elle est déjà active, rien à faire.</li>
+<li><b>App bundles</b> : <span class="path">Importer</span> › choisis <span class="file">FouLove-1.0.0-build7.aab</span> sur le Bureau. Attends la fin de l'envoi : la ligne affiche <b>« 7 (1.0.0) »</b>.
+<br><span class="mut">N'utilise pas « Ajouter depuis la bibliothèque » : la version 6 de la bibliothèque n'a pas les dernières corrections.</span></li>
+<li><b>Nom de la release</b> : laisse « 7 (1.0.0) ».</li>
+<li><b>Notes de version</b> : colle le texte ci-dessous. Si la case contient des balises <code>&lt;fr-FR&gt;</code> … <code>&lt;/fr-FR&gt;</code>, colle-le entre les deux, à la place de ce qui s'y trouve.</li></ol>
+<div class="copy"><div class="bar"><span>Notes de version (500 max) · 475 caractères</span><button onclick="cp('notes',this)">Copier</button></div><pre id="notes">Première version publique de FouLove !
 • Nouveau design, plus clair, et votre profil de couple dès l&#x27;ouverture
-• Fonds de discussion : dégradés, couleurs unies et motifs, bulles aux couleurs vives
-• Lettres : papier, écriture, encre, gras, italique et souligné
-• Souvenirs : ajoutez vos photos dans un album, puis faites-les défiler
+• Vocaux : arrêtez, réécoutez, puis envoyez
+• Vue unique : revoyez la vidéo tant que vous ne l&#x27;avez pas fermée
+• Coches « lu » en couleur et « vu à… » dans la conversation
+• Onglets Émojis et Stickers
+• Historique : on sait quand l&#x27;autre refuse de l&#x27;envoyer
+• Connexion rétablie toute seule après une coupure
 • Le logo se dessine au démarrage
-• Le retour du téléphone ne ferme plus l&#x27;app par erreur
-• Notifications plus fiables après une coupure de réseau
 • Petites corrections</pre></div>
-</section>
+<ol start="6"><li>En bas : <span class="path">Suivant</span>.</li></ol></section>
+
+<section><h2><span class="n">7</span>Vérifier la version</h2>
+<ol><li>La page <b>Vérifier et publier</b> s'ouvre. Les <b>erreurs</b> (rouge) bloquent ; les <b>avertissements</b> (orange) non.</li>
+<li>Un avertissement sur les <b>symboles de débogage</b> ou le <b>fichier de désobscurcissement</b> est normal pour FouLove : ignore-le.</li>
+<li><b>Déploiement</b> : laisse <b>100 %</b>. Le déploiement progressif sert aux apps qui ont beaucoup d'utilisateurs.</li>
+<li>Clique sur <span class="path">Enregistrer</span> (et non « Envoyer » s'il apparaît ici : tout part ensemble à l'étape 9).</li></ol></section>
+
+<section><h2><span class="n">8</span>Les tâches en attente</h2>
+<p>Dans <span class="path">Tableau de bord</span>, regarde s'il reste des tâches marquées « Action requise » (par exemple la <b>déclaration sur la sécurité des données</b> ou le <b>public cible</b>). Elles ont été remplies pour le test fermé ; si Google en redemande une pour la production, réponds comme avant : rien n'a changé dans l'app sur ces points.</p></section>
+
+<section><h2><span class="n">9</span>Tout envoyer pour examen</h2>
+<ol><li><span class="path">Vue d'ensemble de la publication</span>.</li>
+<li>Dans <b>« Modifications non envoyées pour examen »</b>, tu dois voir : la <b>release de production 7 (1.0.0)</b>, les <b>pays</b> et la <b>fiche du Store</b> (si tu l'as refaite).</li>
+<li>Clique sur <span class="path">Envoyer les modifications pour examen</span> › confirme.</li>
+<li>L'examen prend en général <b>de quelques heures à quelques jours</b>. Tu reçois un e-mail.</li>
+<li>Si <b>« Publication gérée »</b> est activée (en haut de cette page), l'app ne sort pas toute seule après l'accord : reviens ici et clique sur <span class="path">Publier</span>.</li></ol></section>
+
+<section><h2><span class="n">10</span>Quand l'app est en ligne</h2>
+<ol><li>Vérifie sur un téléphone : cherche « FouLove » sur Google Play (ça peut prendre quelques heures après l'accord).</li>
+<li>Les testeurs reçoivent la version 7 comme une mise à jour : <b>leurs messages restent</b>, rien à désinstaller.</li>
+<li>Dis-moi « publie le site » : je passe le bouton du site sur <b>« Disponible sur Google Play »</b> (<span class="file">playLive</span>) et je le mets en ligne.</li>
+<li>Ensuite, on pourra envoyer le code sur GitHub (<span class="file">git push</span>), comme prévu.</li></ol></section>
 
 <section><h2>Liste de vérification</h2><ul class="check">
-<li>Description complète remplacée (elle commence par « FouLove, c'est votre bulle à deux »)</li>
-<li>Icône : le ruban rouge sur fond blanc</li><li>Image de présentation : « Rien que vous deux. »</li>
-<li>8 captures, dans l'ordre, et plus aucune ancienne capture rose</li>
-<li>« Enregistrer » cliqué, rien envoyé pour examen tant que la version 6 n'est pas validée</li></ul></section>
+<li>Pays de production ajoutés</li>
+<li>Fiche : description, icône (ruban rouge sur fond blanc), image « Rien que vous deux. », 8 captures, plus aucune ancienne capture rose</li>
+<li>Release de production : « 7 (1.0.0) », importée depuis <span class="file">FouLove-1.0.0-build7.aab</span></li>
+<li>Notes de version en fr-FR collées</li>
+<li>Déploiement à 100 %</li>
+<li>« Envoyer les modifications pour examen » cliqué</li>
+<li>Après l'accord : app trouvée sur Play, puis site mis à jour</li></ul></section>
 </main><script>
 function cp(id,b){navigator.clipboard.writeText(document.getElementById(id).innerText).then(()=>{b.textContent='Copié ✓';setTimeout(()=>b.textContent='Copier',1800)})}
 </script></body></html>
