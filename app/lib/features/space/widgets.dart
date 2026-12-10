@@ -45,9 +45,9 @@ String frNumber(int n) {
 String ago(int ms) {
   final d = DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(ms));
   if (d.inMinutes < 1) return 'à l\'instant';
-  if (d.inHours < 1) return 'il y a ${d.inMinutes} min';
-  if (d.inDays < 1) return 'il y a ${d.inHours} h';
-  return 'il y a ${d.inDays} j';
+  if (d.inHours < 1) return 'il y a ${d.inMinutes}\u00a0min';
+  if (d.inDays < 1) return 'il y a ${d.inHours}\u00a0h';
+  return 'il y a ${d.inDays}\u00a0j';
 }
 
 DateTime? parseIso(String? s) => s == null ? null : DateTime.tryParse(s);

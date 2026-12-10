@@ -345,7 +345,8 @@ class _ChatScreenState extends State<ChatScreen> {
     // Le clavier ne doit pas remonter par-dessus la galerie, ni au retour.
     _focus.unfocus();
     final cs = Theme.of(context).colorScheme;
-    Widget option(String id, IconData icon, String label, Color color) => InkWell(
+    Widget glyph(IconData i) => Icon(i, color: Colors.white, size: 27);
+    Widget option(String id, Widget icon, String label, Color color) => InkWell(
       borderRadius: BorderRadius.circular(16),
       onTap: () => Navigator.pop(context, id),
       child: Padding(
@@ -357,7 +358,8 @@ class _ChatScreenState extends State<ChatScreen> {
               width: 58,
               height: 58,
               decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-              child: Icon(icon, color: Colors.white, size: 27),
+              alignment: Alignment.center,
+              child: icon,
             ),
             const SizedBox(height: 7),
             Text(label, style: TextStyle(fontSize: 13, color: cs.onSurface)),
@@ -374,10 +376,19 @@ class _ChatScreenState extends State<ChatScreen> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              Expanded(child: option('gallery', Icons.photo_library_rounded, 'Galerie', const Color(0xFF8E5CF7))),
-              Expanded(child: option('photo', Icons.photo_camera_rounded, 'Photo', const Color(0xFFE8417A))),
-              Expanded(child: option('video', Icons.videocam_rounded, 'Vidéo', const Color(0xFFF2994A))),
-              Expanded(child: option('sticker', Icons.emoji_emotions_rounded, 'Sticker', const Color(0xFF2EC4B6))),
+              Expanded(
+                child: option('gallery', glyph(Icons.photo_library_rounded), 'Galerie', const Color(0xFF8E5CF7)),
+              ),
+              Expanded(child: option('photo', glyph(Icons.photo_camera_rounded), 'Photo', const Color(0xFFE8417A))),
+              Expanded(child: option('video', glyph(Icons.videocam_rounded), 'Vidéo', const Color(0xFFF2994A))),
+              Expanded(
+                child: option(
+                  'sticker',
+                  const StickerGlyph(size: 28, color: Colors.white, filled: true),
+                  'Sticker',
+                  const Color(0xFF2EC4B6),
+                ),
+              ),
             ],
           ),
         ),
@@ -543,7 +554,7 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Future<void> _sendVoice() async {
-    final r = await _recorder.stop();
+    final r = _recorder.reviewing ? _recorder.takeDraft() : await _recorder.stop();
     if (r == null) return;
     HapticFeedback.lightImpact();
     final reply = _replyTo?.id;
@@ -889,6 +900,20 @@ bool _sameDay(int a, int b) {
 }
 
 const _days = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+
+/// « vu aujourd'hui à 14:32 », « vu hier à 22:10 », « vu le 3 déc. à 09:15 » (comme WhatsApp).
+String lastSeen(DateTime t, {DateTime? now}) {
+  final n = now ?? DateTime.now();
+  final hm = '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+  final day = DateTime(t.year, t.month, t.day);
+  final today = DateTime(n.year, n.month, n.day);
+  final days = today.difference(day).inDays;
+  if (days <= 0) return 'vu aujourd\'hui à $hm';
+  if (days == 1) return 'vu hier à $hm';
+  final year = t.year == n.year ? '' : '\u00a0${t.year}';
+  return 'vu le ${t.day}\u00a0${_months[t.month - 1]}$year à $hm';
+}
+
 const _months = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 
 String _dayLabel(int ms) {
@@ -978,7 +1003,8 @@ class _Header extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, letterSpacing: -.2),
                             ),
-                            // « écrit… » ou « en ligne » d'abord ; sinon vos jours ensemble.
+                            // « écrit… », « en ligne » ou « vu aujourd'hui à 14:32 » (comme WhatsApp) ; sinon vos jours
+                            // ensemble.
                             AnimatedSwitcher(
                               duration: const Duration(milliseconds: 200),
                               child: !service.connected
@@ -991,6 +1017,14 @@ class _Header extends StatelessWidget {
                                     )
                                   : service.partnerOnline
                                   ? Text('en ligne', key: const ValueKey('o'), style: muted)
+                                  : service.partnerSeenAt != null
+                                  ? Text(
+                                      lastSeen(service.partnerSeenAt!),
+                                      key: const ValueKey('s'),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: muted,
+                                    )
                                   : subtitle == null
                                   ? const SizedBox.shrink()
                                   : Text(subtitle, key: const ValueKey('d'), style: muted),
@@ -1556,11 +1590,12 @@ class _Status extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // « Lu » se voit d'un coup d'œil : sa propre couleur, accordée à celle de mes bulles (voir `readTick`).
     final (icon, color, label) = switch (status) {
       0 => (Icons.schedule_rounded, fg.withValues(alpha: .55), 'en attente'),
       1 => (Icons.check_rounded, fg.withValues(alpha: .7), 'envoyé'),
       2 => (Icons.done_all_rounded, fg.withValues(alpha: .7), 'distribué'),
-      _ => (Icons.done_all_rounded, fg, 'lu'),
+      _ => (Icons.done_all_rounded, BubbleLook.of(context).readTick, 'lu'),
     };
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 250),
@@ -1627,6 +1662,9 @@ class _MomentQuote extends StatelessWidget {
 // ===================================================================== citations (réponses)
 
 /// Aperçu d'un message (icône et texte), pour une citation ou la ligne de la conversation dans « Nous ».
+/// Marque l'aperçu d'un sticker : il s'affiche avec [StickerGlyph], que Material n'a pas en icône.
+const stickerSnippetIcon = Icons.sticky_note_2_outlined;
+
 (IconData?, String) messageSnippet(ChatMessage? q) {
   if (q == null) return (null, 'Message introuvable');
   if (q.deleted) return (Icons.block_rounded, 'Message supprimé');
@@ -1637,7 +1675,7 @@ class _MomentQuote extends StatelessWidget {
     1 => (Icons.photo_camera_rounded, q.body.isNotEmpty ? q.body : 'Photo'),
     2 => (Icons.videocam_rounded, q.body.isNotEmpty ? q.body : 'Vidéo'),
     3 => (Icons.mic_rounded, 'Message vocal (${formatDuration(q.media!.durationMs)})'),
-    4 => (Icons.emoji_emotions_outlined, 'Sticker'),
+    4 => (stickerSnippetIcon, 'Sticker'),
     _ => (null, q.body),
   };
 }
@@ -1712,7 +1750,9 @@ class _QuoteBox extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             if (shownIcon != null) ...[
-                              Icon(shownIcon, size: 15, color: fg.withValues(alpha: .65)),
+                              shownIcon == stickerSnippetIcon
+                                  ? StickerGlyph(size: 15, color: fg.withValues(alpha: .65))
+                                  : Icon(shownIcon, size: 15, color: fg.withValues(alpha: .65)),
                               const SizedBox(width: 4),
                             ],
                             Flexible(
@@ -1827,7 +1867,7 @@ class _Composer extends StatelessWidget {
     final empty = controller.text.trim().isEmpty;
     final editing = this.editing;
     final canSend = editing != null || !empty;
-    if (recorder.recording) {
+    if (recorder.recording || recorder.reviewing) {
       return _RecordingBar(recorder: recorder, onSend: onVoiceSend, onCancel: onVoiceCancel);
     }
     final quoteBg = cs.onSurface.withValues(alpha: .06);
@@ -2585,7 +2625,8 @@ class _TypingBubbleState extends State<_TypingBubble> with SingleTickerProviderS
 
 // ===================================================================== messages vocaux
 
-/// Barre d'enregistrement : point rouge qui pulse, durée, onde en direct, annuler ou envoyer.
+/// Barre d'enregistrement, comme WhatsApp : supprimer, durée et onde en direct, **arrêter** (pour réécouter) ou
+/// envoyer. Une fois arrêté : lecture, onde qui se remplit, durée, supprimer ou envoyer.
 class _RecordingBar extends StatelessWidget {
   const _RecordingBar({required this.recorder, required this.onSend, required this.onCancel});
 
@@ -2595,33 +2636,20 @@ class _RecordingBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    if (recorder.elapsed >= VoiceRecorder.maxDuration) WidgetsBinding.instance.addPostFrameCallback((_) => onSend());
+    final review = recorder.draft;
+    // Au bout de la durée maximale, l'enregistrement s'arrête et passe en réécoute (rien ne part tout seul).
+    if (review == null && recorder.elapsed >= VoiceRecorder.maxDuration) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => recorder.finish());
+    }
+    final mono = TextStyle(fontSize: 14, color: cs.onSurface, fontFeatures: const [FontFeature.tabularFigures()]);
 
-    return Container(
-      color: cs.surface,
-      padding: EdgeInsets.fromLTRB(6, 6, 10, 8 + MediaQuery.paddingOf(context).bottom),
-      child: Row(
+    final Widget middle;
+    if (review == null) {
+      middle = Row(
         children: [
-          IconButton(
-            icon: Icon(Icons.delete_outline_rounded, color: cs.error),
-            tooltip: 'Annuler le vocal',
-            onPressed: onCancel,
-          ),
-          TweenAnimationBuilder<double>(
-            tween: Tween(begin: .3, end: 1),
-            duration: const Duration(milliseconds: 700),
-            curve: Curves.easeInOut,
-            builder: (_, v, _) => Opacity(
-              opacity: v,
-              child: const Icon(Icons.fiber_manual_record_rounded, color: Color(0xFFE5484D), size: 14),
-            ),
-            onEnd: () {},
-          ),
+          const _RecDot(),
           const SizedBox(width: 6),
-          Text(
-            formatDuration(recorder.elapsed.inMilliseconds),
-            style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
-          ),
+          Text(formatDuration(recorder.elapsed.inMilliseconds), style: mono),
           const SizedBox(width: 12),
           // Autant de barres que la place le permet (5 px chacune), les plus récentes à droite.
           Expanded(
@@ -2648,7 +2676,81 @@ class _RecordingBar extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 10),
+        ],
+      );
+    } else {
+      final progress = recorder.previewProgress;
+      final shown = recorder.previewPlaying || progress > 0 ? recorder.previewPosition.inMilliseconds : review.$2;
+      middle = Container(
+        height: 44,
+        padding: const EdgeInsets.only(left: 2, right: 12),
+        decoration: BoxDecoration(color: context.love.pressed, borderRadius: BorderRadius.circular(22)),
+        child: Row(
+          children: [
+            IconButton(
+              visualDensity: VisualDensity.compact,
+              icon: Icon(recorder.previewPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 28),
+              color: cs.onSurface,
+              tooltip: recorder.previewPlaying ? 'Pause' : 'Réécouter',
+              onPressed: recorder.togglePreview,
+            ),
+            Expanded(
+              child: SizedBox(
+                height: 28,
+                child: CustomPaint(
+                  painter: _WavePainter(
+                    bars: review.$3,
+                    progress: progress,
+                    played: cs.primary,
+                    rest: cs.onSurface.withValues(alpha: .28),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Text(formatDuration(shown), style: mono),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      color: cs.surface,
+      padding: EdgeInsets.fromLTRB(6, 6, 10, 8 + MediaQuery.paddingOf(context).bottom),
+      child: Row(
+        children: [
+          IconButton(
+            icon: Icon(Icons.delete_outline_rounded, color: cs.error),
+            tooltip: 'Supprimer le vocal',
+            onPressed: onCancel,
+          ),
+          Expanded(child: middle),
+          if (review == null) ...[
+            const SizedBox(width: 4),
+            // Arrêter pour réécouter avant d'envoyer (le carré rouge de WhatsApp).
+            IconButton(
+              tooltip: 'Arrêter pour réécouter',
+              onPressed: () {
+                HapticFeedback.selectionClick();
+                recorder.finish();
+              },
+              icon: Container(
+                width: 30,
+                height: 30,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: const Color(0xFFE5484D), width: 2),
+                ),
+                child: Container(
+                  width: 11,
+                  height: 11,
+                  decoration: BoxDecoration(color: const Color(0xFFE5484D), borderRadius: BorderRadius.circular(2)),
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(width: 6),
           Material(
             color: cs.primary,
             shape: const CircleBorder(),
@@ -2665,6 +2767,61 @@ class _RecordingBar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Le point rouge qui pulse pendant l'enregistrement.
+class _RecDot extends StatefulWidget {
+  const _RecDot();
+
+  @override
+  State<_RecDot> createState() => _RecDotState();
+}
+
+class _RecDotState extends State<_RecDot> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 700))..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FadeTransition(
+    opacity: Tween(begin: .25, end: 1.0).animate(CurvedAnimation(parent: _c, curve: Curves.easeInOut)),
+    child: const Icon(Icons.fiber_manual_record_rounded, color: Color(0xFFE5484D), size: 14),
+  );
+}
+
+/// L'onde d'un vocal (64 barres de 0 à 255), remplie jusqu'à [progress].
+class _WavePainter extends CustomPainter {
+  _WavePainter({required this.bars, required this.progress, required this.played, required this.rest});
+
+  final List<int> bars;
+  final double progress;
+  final Color played, rest;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (bars.isEmpty) return;
+    const gap = 2.0;
+    final n = ((size.width + gap) / 5).floor().clamp(1, bars.length);
+    final w = (size.width - gap * (n - 1)) / n;
+    final p = Paint()..strokeCap = StrokeCap.round;
+    for (var i = 0; i < n; i++) {
+      final v = bars[i * bars.length ~/ n] / 255;
+      final h = max(3.0, size.height * (.12 + .88 * v));
+      final x = i * (w + gap);
+      p.color = (i + .5) / n <= progress ? played : rest;
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(Rect.fromLTWH(x, (size.height - h) / 2, w, h), Radius.circular(w / 2)),
+        p,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_WavePainter old) => old.progress != progress || old.played != played || old.bars != bars;
 }
 
 /// Bulle d'un message vocal : lecture / pause, onde qui se remplit, durée.

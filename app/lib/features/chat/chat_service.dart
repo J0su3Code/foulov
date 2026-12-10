@@ -84,26 +84,8 @@ class ChatService extends ChangeNotifier with WidgetsBindingObserver {
     unawaited(purgeViewOnce());
     await space.load();
     rescheduleReminders(); // après le chargement des anniversaires de chacun
-    _channel = _db
-        // Canal privé : seul ce compte peut le rejoindre (migration `…_canal_enveloppes_prive.sql`).
-        .channel('enveloppes-$_me', opts: const RealtimeChannelConfig(private: true))
-        .onPostgresChanges(
-          event: PostgresChangeEvent.insert,
-          schema: 'public',
-          table: 'envelopes',
-          filter: PostgresChangeFilter(type: PostgresChangeFilterType.eq, column: 'recipient_id', value: _me),
-          callback: (_) => pull(),
-        )
-        .subscribe((status, error) {
-          // À chaque (re)connexion, on rattrape ce qui est arrivé pendant la coupure.
-          if (status == RealtimeSubscribeStatus.subscribed) pull();
-          // Connexion au serveur (pour le dire dans l'en-tête) : les envois attendent le réseau, sans rien perdre.
-          final up = status == RealtimeSubscribeStatus.subscribed;
-          if (up != connected) {
-            connected = up;
-            _notify();
-          }
-        });
+    unawaited(_loadSeen());
+    _subscribeEnvelopes();
     unawaited(pull());
     unawaited(flush());
     unawaited(transfer());
@@ -128,13 +110,81 @@ class ChatService extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Relié au serveur en temps réel. Faux hors ligne (les messages partiront au retour du réseau).
   bool connected = true;
+  Timer? _resubscribe;
+  int _resubscribeFailures = 0;
+
+  /// Abonnement aux enveloppes qui nous arrivent. Un canal en erreur, expiré ou fermé (réseau coupé, app longtemps en
+  /// arrière-plan, jeton de session renouvelé) n'était jamais relancé : l'en-tête restait sur « connexion… » alors
+  /// que le réseau était revenu. Il est maintenant recréé, de plus en plus espacé (2, 4, 8… 30 s), et tout de suite
+  /// au retour dans l'app.
+  void _subscribeEnvelopes() {
+    if (_disposed) return;
+    _resubscribe?.cancel();
+    _resubscribe = null;
+    final old = _channel;
+    _channel = null;
+    if (old != null) unawaited(_db.removeChannel(old));
+    RealtimeChannel? ch;
+    ch = _db
+        // Canal privé : seul ce compte peut le rejoindre (migration `…_canal_enveloppes_prive.sql`).
+        .channel('enveloppes-$_me', opts: const RealtimeChannelConfig(private: true))
+        .onPostgresChanges(
+          event: PostgresChangeEvent.insert,
+          schema: 'public',
+          table: 'envelopes',
+          filter: PostgresChangeFilter(type: PostgresChangeFilterType.eq, column: 'recipient_id', value: _me),
+          callback: (_) => pull(),
+        )
+        .subscribe((status, error) {
+          if (_disposed || !identical(ch, _channel)) return; // un ancien canal, déjà remplacé
+          final up = status == RealtimeSubscribeStatus.subscribed;
+          if (up) {
+            _resubscribeFailures = 0;
+            // À chaque (re)connexion, on rattrape ce qui est arrivé pendant la coupure.
+            unawaited(pull());
+            unawaited(flush());
+          } else {
+            _scheduleResubscribe();
+          }
+          // Connexion au serveur (pour le dire dans l'en-tête) : les envois attendent le réseau, sans rien perdre.
+          if (up != connected) {
+            connected = up;
+            _notify();
+          }
+        });
+    _channel = ch;
+  }
+
+  void _scheduleResubscribe() {
+    if (_disposed || (_resubscribe?.isActive ?? false)) return;
+    final wait = Duration(seconds: (2 << _resubscribeFailures.clamp(0, 4)).clamp(2, 30));
+    _resubscribeFailures++;
+    _resubscribe = Timer(wait, () {
+      _subscribeEnvelopes();
+      _restartLive();
+    });
+  }
+
   bool partnerTyping = false;
   RealtimeChannel? _live;
   Timer? _typingOff, _partnerTypingOff;
   DateTime _typingSentAt = DateTime.fromMillisecondsSinceEpoch(0);
   bool _typingSent = false;
 
+  void _restartLive() {
+    final old = _live;
+    _live = null;
+    if (old != null) unawaited(_db.removeChannel(old));
+    if (partnerOnline || partnerTyping) {
+      partnerOnline = false;
+      partnerTyping = false;
+      _notify();
+    }
+    _startLive();
+  }
+
   void _startLive() {
+    if (_disposed) return;
     _live = _db
         .channel('couple:$coupleId', opts: const RealtimeChannelConfig(private: true))
         .onPresenceSync((_) => _readPresence())
@@ -168,9 +218,42 @@ class ChatService extends ChangeNotifier with WidgetsBindingObserver {
         (_live?.presenceState().any((s) => s.presences.any((p) => p.payload['u'] == partnerId)) ?? false);
     if (!online) partnerTyping = false;
     if (online != partnerOnline) {
+      // Vient de partir : c'est l'heure de « vu à … ».
+      if (partnerOnline && !online) _seen(DateTime.now());
       partnerOnline = online;
       _notify();
     }
+  }
+
+  // « vu aujourd'hui à 14:32 » : la dernière fois que ce téléphone a vu ton amour actif (présent dans l'app, ou un
+  // message de sa part). Rien n'est demandé au serveur : seulement ce qu'on a vu passer, gardé sur ce téléphone.
+  static const _seenPref = 'foulov.partner_seen';
+  DateTime? _seenAt;
+
+  Future<void> _loadSeen() async {
+    final v = int.tryParse(await _prefs.read(key: _seenPref) ?? '');
+    if (v != null) _seenAt = DateTime.fromMillisecondsSinceEpoch(v);
+  }
+
+  void _seen(DateTime t) {
+    if (_seenAt != null && !t.isAfter(_seenAt!)) return;
+    _seenAt = t;
+    unawaited(_prefs.write(key: _seenPref, value: '${t.millisecondsSinceEpoch}'));
+  }
+
+  /// Dernière activité connue de ton amour, si « En ligne » et « écrit… » sont activés (c'est réciproque).
+  DateTime? get partnerSeenAt {
+    if (!showActivity) return null;
+    var t = _seenAt;
+    for (final m in messages) {
+      if (m.fromMe) continue;
+      final at = DateTime.fromMillisecondsSinceEpoch(m.sentAt.toInt());
+      if (t == null || at.isAfter(t)) t = at;
+      break; // les messages sont du plus récent au plus ancien
+    }
+    // Une horloge de téléphone en avance ne doit pas donner « vu » dans le futur.
+    if (t != null && t.isAfter(DateTime.now())) t = DateTime.now();
+    return t;
   }
 
   /// Présent seulement quand l'app est au premier plan et que l'indicateur est activé.
@@ -227,6 +310,7 @@ class ChatService extends ChangeNotifier with WidgetsBindingObserver {
     _disposed = true;
     WidgetsBinding.instance.removeObserver(this);
     _retry?.cancel();
+    _resubscribe?.cancel();
     _http.close();
     _typingOff?.cancel();
     _partnerTypingOff?.cancel();
@@ -243,6 +327,12 @@ class ChatService extends ChangeNotifier with WidgetsBindingObserver {
     if (!_foreground) _sendTyping(false);
     unawaited(_announce());
     if (_foreground) {
+      // Retour dans l'app : un canal tombé pendant l'absence est recréé tout de suite.
+      if (!connected) {
+        _resubscribeFailures = 0;
+        _subscribeEnvelopes();
+        _restartLive();
+      }
       unawaited(pull());
       unawaited(flush());
       unawaited(transfer());

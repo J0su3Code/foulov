@@ -32,6 +32,17 @@ pub(crate) fn apply_request(c: &rusqlite::Connection, x: pb::Ref) -> R<Received>
     Ok(Received::HistoryRequested)
 }
 
+/// Réponse « non » à notre demande : seulement pour la demande en cours de ce téléphone.
+pub(crate) fn apply_declined(c: &rusqlite::Connection, x: pb::Ref) -> R<Received> {
+    let req = id_from_wire(&x.id).ok_or(DeviceError::BadMessage)?;
+    if kv_get(c, "history_wanted")?.as_deref() != Some(req.as_str()) {
+        return Ok(Received::Nothing);
+    }
+    del(c, "history_wanted")?;
+    kv_set(c, "history_declined", Some("1"), now_ms() as u64)?;
+    Ok(Received::HistoryDeclined)
+}
+
 pub(crate) fn apply_offer(c: &rusqlite::Connection, x: pb::HistoryOffer) -> R<Received> {
     let req = id_from_wire(&x.request).ok_or(DeviceError::BadMessage)?;
     // Seulement en réponse à une demande de ce téléphone.
@@ -75,6 +86,10 @@ pub struct HistoryState {
     /// L'historique est arrivé : téléchargement en cours (`ready` faux) ou prêt à importer.
     pub incoming: bool,
     pub ready: bool,
+    /// Depuis quand ce téléphone attend (ms), si `waiting`.
+    pub waiting_since: Option<u64>,
+    /// L'autre a refusé la dernière demande (jusqu'à ce que l'écran l'ait montré).
+    pub declined: bool,
 }
 
 impl Device {
@@ -89,11 +104,17 @@ impl Device {
                 == Some(1),
             None => false,
         };
+        let waiting_since: Option<i64> = c
+            .query_row("SELECT at FROM kv WHERE k = 'history_wanted' AND v IS NOT NULL", [], |r| r.get(0))
+            .optional()
+            .map_err(db)?;
         Ok(HistoryState {
             asked: kv_get(&c, "history_asked")?.is_some(),
-            waiting: kv_get(&c, "history_wanted")?.is_some(),
+            waiting: waiting_since.is_some(),
             incoming: incoming.is_some(),
             ready,
+            waiting_since: waiting_since.map(|t| t as u64),
+            declined: kv_get(&c, "history_declined")?.is_some(),
         })
     }
 
@@ -102,14 +123,32 @@ impl Device {
         let id = random16();
         let tx = self.store.conn.clone();
         tx.atomically(|| {
+            del(&self.store.conn.lock(), "history_declined")?;
             kv_set(&self.store.conn.lock(), "history_wanted", Some(&hex(&id)), now_ms() as u64)?;
             self.enqueue(partner, pb::Body::HistoryRequest(pb::Ref { id: id.to_vec() }), None)
         })
     }
 
-    /// Refuser la demande (ou l'oublier).
-    pub fn decline_history(&self) -> R<()> {
-        del(&self.store.conn.lock(), "history_asked")
+    /// Refuser la demande : elle est oubliée ici, et un « non » chiffré prévient l'autre téléphone, qui cesse
+    /// d'attendre. `None` s'il n'y avait pas de demande.
+    pub fn decline_history(&mut self, partner: &str) -> R<Option<Outgoing>> {
+        let Some(req) = kv_get(&self.store.conn.lock(), "history_asked")? else { return Ok(None) };
+        let Some(id) = unhex(&req) else {
+            del(&self.store.conn.lock(), "history_asked")?;
+            return Ok(None);
+        };
+        let tx = self.store.conn.clone();
+        tx.atomically(|| {
+            del(&self.store.conn.lock(), "history_asked")?;
+            self.enqueue(partner, pb::Body::HistoryDeclined(pb::Ref { id }), None).map(Some)
+        })
+    }
+
+    /// Ce téléphone renonce à sa demande (ou referme le « non » reçu) : plus rien n'attend.
+    pub fn cancel_history_request(&self) -> R<()> {
+        let c = self.store.conn.lock();
+        del(&c, "history_wanted")?;
+        del(&c, "history_declined")
     }
 
     /// Accepter : prépare l'archive chiffrée dans `dir` ; elle partira une fois déposée sur R2 (`media_uploaded`).

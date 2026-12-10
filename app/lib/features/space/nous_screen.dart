@@ -416,12 +416,45 @@ class _HistoryCard extends StatelessWidget {
         busy: true,
       );
     }
+    if (h.declined) {
+      return card(
+        Icons.info_outline_rounded,
+        '$name n\'a pas envoyé l\'historique',
+        'Tu peux le redemander quand vous êtes prêts tous les deux.',
+        actions: [
+          TextButton(onPressed: () => guard(space.cancelHistoryRequest), child: const Text('OK')),
+          const SizedBox(width: 6),
+          FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size(64, 40)),
+            onPressed: () => guard(space.requestHistory),
+            child: const Text('Redemander'),
+          ),
+        ],
+      );
+    }
     if (h.waiting) {
+      // Plus de rond qui tourne sans fin : la demande attend une réponse de l'autre, qui peut ne jamais venir.
+      // On dit depuis quand, et on peut annuler ou relancer (comme une invitation en attente).
+      final since = h.waitingSince?.toInt();
+      final old =
+          since != null && DateTime.now().millisecondsSinceEpoch - since > const Duration(minutes: 10).inMilliseconds;
       return card(
         Icons.hourglass_top_rounded,
-        'Demande envoyée',
-        '$name doit l\'accepter sur son téléphone. Votre historique arrivera ensuite tout seul.',
-        busy: true,
+        'Demande envoyée${since == null ? '' : ' ${ago(since)}'}',
+        old
+            ? 'Pas encore de réponse. $name doit ouvrir FouLove et accepter : tu peux le lui rappeler, ou relancer.'
+            : '$name doit l\'accepter sur son téléphone. Votre historique arrivera ensuite tout seul.',
+        actions: [
+          TextButton(onPressed: () => guard(space.cancelHistoryRequest), child: const Text('Annuler la demande')),
+          if (old) ...[
+            const SizedBox(width: 6),
+            FilledButton(
+              style: FilledButton.styleFrom(minimumSize: const Size(64, 40)),
+              onPressed: () => guard(space.requestHistory),
+              child: const Text('Relancer'),
+            ),
+          ],
+        ],
       );
     }
     final since = chat.coupleSince;

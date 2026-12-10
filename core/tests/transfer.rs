@@ -112,3 +112,44 @@ fn une_offre_non_demandee_est_ignoree() {
     ines.receive("malik", &o.envelope_id, &o.envelope).unwrap();
     assert!(!malik.history_state().unwrap().incoming);
 }
+
+#[test]
+fn un_refus_previent_le_nouveau_telephone_qui_cesse_d_attendre() {
+    let dir = tempfile::tempdir().unwrap();
+    let d = dir.path();
+    let mut ines = Device::open(&d.join("i.db"), &[1; 32]).unwrap();
+    let mut malik = Device::open(&d.join("m.db"), &[2; 32]).unwrap();
+    let ib = ines.generate_bundle(5).unwrap();
+    malik.generate_bundle(5).unwrap();
+    malik.start_session("ines", &view(&ib)).unwrap();
+
+    let ask = malik.request_history("ines").unwrap();
+    let s = malik.history_state().unwrap();
+    assert!(s.waiting && s.waiting_since.is_some() && !s.declined);
+    assert_eq!(ines.receive("malik", &ask.envelope_id, &ask.envelope).unwrap(), Received::HistoryRequested);
+
+    // Inès refuse : un « non » chiffré part vers Malik, qui cesse d'attendre et le voit.
+    let no = ines.decline_history("malik").unwrap().expect("le refus part");
+    assert!(!ines.history_state().unwrap().asked);
+    assert!(ines.decline_history("malik").unwrap().is_none(), "plus rien à refuser");
+    assert_eq!(malik.receive("ines", &no.envelope_id, &no.envelope).unwrap(), Received::HistoryDeclined);
+    let s = malik.history_state().unwrap();
+    assert!(!s.waiting && s.waiting_since.is_none() && s.declined);
+
+    // Malik referme le message ; une nouvelle demande efface aussi un ancien refus.
+    malik.cancel_history_request().unwrap();
+    assert!(!malik.history_state().unwrap().declined);
+    let ask2 = malik.request_history("ines").unwrap();
+    assert!(malik.history_state().unwrap().waiting);
+    // Un vieux « non » (ancienne demande) n'annule pas la nouvelle.
+    assert_eq!(malik.receive("ines", &no.envelope_id, &no.envelope).unwrap(), Received::Nothing);
+    assert!(malik.history_state().unwrap().waiting);
+
+    // Malik renonce : plus d'attente ; la réponse d'Inès à cette demande est ensuite ignorée.
+    malik.cancel_history_request().unwrap();
+    assert!(!malik.history_state().unwrap().waiting);
+    ines.receive("malik", &ask2.envelope_id, &ask2.envelope).unwrap();
+    let no2 = ines.decline_history("malik").unwrap().unwrap();
+    assert_eq!(malik.receive("ines", &no2.envelope_id, &no2.envelope).unwrap(), Received::Nothing);
+    assert!(!malik.history_state().unwrap().declined);
+}

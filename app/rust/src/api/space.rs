@@ -319,12 +319,23 @@ pub struct HistoryState {
     pub waiting: bool,
     pub incoming: bool,
     pub ready: bool,
+    /// Depuis quand ce téléphone attend (ms depuis 1970), si `waiting`.
+    pub waiting_since: Option<u64>,
+    /// L'autre a refusé la dernière demande.
+    pub declined: bool,
 }
 
 pub fn space_history_state() -> anyhow::Result<HistoryState> {
     with_device(|d| {
         let s = d.history_state()?;
-        Ok(HistoryState { asked: s.asked, waiting: s.waiting, incoming: s.incoming, ready: s.ready })
+        Ok(HistoryState {
+            asked: s.asked,
+            waiting: s.waiting,
+            incoming: s.incoming,
+            ready: s.ready,
+            waiting_since: s.waiting_since,
+            declined: s.declined,
+        })
     })
 }
 
@@ -332,8 +343,14 @@ pub fn space_request_history(partner: String) -> anyhow::Result<Outgoing> {
     with_device(|d| Ok(d.request_history(&partner)?.into()))
 }
 
-pub fn space_decline_history() -> anyhow::Result<()> {
-    with_device(|d| Ok(d.decline_history()?))
+/// Refuser : l'autre téléphone est prévenu (message à envoyer), il cesse d'attendre.
+pub fn space_decline_history(partner: String) -> anyhow::Result<Option<Outgoing>> {
+    with_device(|d| Ok(d.decline_history(&partner)?.map(Into::into)))
+}
+
+/// Renoncer à notre demande, ou refermer le « non » reçu.
+pub fn space_cancel_history_request() -> anyhow::Result<()> {
+    with_device(|d| Ok(d.cancel_history_request()?))
 }
 
 pub fn space_offer_history(partner: String, dir: String) -> anyhow::Result<PendingUpload> {

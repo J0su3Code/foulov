@@ -177,9 +177,9 @@ class _ExpressionPanelState extends State<ExpressionPanel> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      _Tab(icon: Icons.emoji_emotions_outlined, label: 'Émojis', on: _last == 0, onTap: () => _go(0)),
-                      const SizedBox(width: 8),
-                      _Tab(icon: Icons.sticky_note_2_outlined, label: 'Stickers', on: _last == 1, onTap: () => _go(1)),
+                      _Tab(label: 'Émojis', on: _last == 0, onTap: () => _go(0)),
+                      const SizedBox(width: 6),
+                      _Tab(label: 'Stickers', on: _last == 1, onTap: () => _go(1)),
                     ],
                   ),
                 ),
@@ -345,11 +345,11 @@ class _EmojiSearchState extends State<_EmojiSearch> {
   }
 }
 
-/// Onglet du bas : une icône dans une pastille quand il est choisi (comme WhatsApp), le nom pour les lecteurs d'écran.
+/// Onglet du bas, écrit, comme Telegram (« Émojis », « Stickers ») : une icône de sticker se reconnaît mal ; un mot,
+/// tout de suite. L'onglet choisi est dans une pastille.
 class _Tab extends StatelessWidget {
-  const _Tab({required this.icon, required this.label, required this.on, required this.onTap});
+  const _Tab({required this.label, required this.on, required this.onTap});
 
-  final IconData icon;
   final String label;
   final bool on;
   final VoidCallback onTap;
@@ -360,21 +360,23 @@ class _Tab extends StatelessWidget {
     return Semantics(
       selected: on,
       button: true,
-      label: label,
-      excludeSemantics: true,
-      child: Tooltip(
-        message: label,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: onTap,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 160),
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
-            decoration: BoxDecoration(
-              color: on ? context.love.pressed : Colors.transparent,
-              borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+          decoration: BoxDecoration(
+            color: on ? context.love.pressed : Colors.transparent,
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 14.5,
+              fontWeight: on ? FontWeight.w600 : FontWeight.w500,
+              color: on ? cs.onSurface : cs.onSurfaceVariant,
             ),
-            child: Icon(icon, size: 23, color: on ? cs.onSurface : cs.onSurfaceVariant),
           ),
         ),
       ),

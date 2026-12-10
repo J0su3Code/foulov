@@ -42,7 +42,7 @@ pub mod pb {
 
     #[derive(Clone, PartialEq, prost::Message)]
     pub struct Content {
-        #[prost(oneof = "Body", tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23")]
+        #[prost(oneof = "Body", tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24")]
         pub body: Option<Body>,
     }
 
@@ -103,6 +103,10 @@ pub mod pb {
         /// côté au lieu de l'afficher dans la conversation.
         #[prost(message, tag = "23")]
         AlbumMedia(Media),
+        /// L'autre téléphone a refusé notre demande d'historique (ou l'a ignorée) : on cesse d'attendre. Numéro à
+        /// part : une version qui ne le connaît pas le garde de côté.
+        #[prost(message, tag = "24")]
+        HistoryDeclined(Ref),
     }
 
     #[derive(Clone, PartialEq, prost::Message)]
@@ -472,6 +476,8 @@ pub enum Received {
     HistoryRequested,
     /// Notre historique arrive (à télécharger, puis à importer).
     HistoryOffered,
+    /// L'autre a refusé d'envoyer notre historique.
+    HistoryDeclined,
     /// Rien à afficher : doublon, message d'appairage, contenu d'une version future.
     Nothing,
     /// Enveloppe illisible (altérée ou corrompue) : écartée, jamais affichée.
@@ -997,6 +1003,7 @@ impl Device {
             pb::Body::LetterRead(x) => crate::space::apply_letter_read(&c, x),
             pb::Body::HistoryRequest(x) => crate::transfer::apply_request(&c, x),
             pb::Body::HistoryOffer(x) => crate::transfer::apply_offer(&c, x),
+            pb::Body::HistoryDeclined(x) => crate::transfer::apply_declined(&c, x),
             pb::Body::Delete(d) => {
                 let id = id_from_wire(&d.target).ok_or(DeviceError::BadMessage)?;
                 // Le partenaire ne peut retirer que ses propres messages, jamais les nôtres.

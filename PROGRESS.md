@@ -91,6 +91,54 @@
 - Thème sans aperçu → `personalize_screen.dart` réorganisé comme WhatsApp (pages Bulle / Fond d'écran avec aperçu).
 - Stickers trop grands → 1/3 de la largeur (160 px max), heure dessous en pastille (`_StickerBubble`).
 ### En cours
+- (10 déc., retours testeur + **accès production accordé par Google**) À corriger avant la sortie en production :
+  1. Demande d'historique : si l'autre n'accepte pas, l'attente tourne à l'infini.
+  2. Vue unique (surtout vidéo) : à la fin de la vidéo, l'écran se ferme tout seul. Il faut pouvoir la rejouer tant
+     qu'on n'est pas sorti ; c'est la sortie qui la détruit. Et un vrai design pour les messages à vue unique.
+  3. En-tête de la conversation parfois bloqué sur « connexion… » alors que la connexion marche. Afficher aussi
+     « en ligne » ou « vu il y a N min / à telle heure ».
+  4. Coches de lecture : couleur distincte du texte et de la bulle, belle selon les couleurs personnalisées.
+  5. Icône des stickers peu reconnaissable : en mettre une vraie (copier les autres) ; panneau façon Telegram →
+     onglets écrits « Emoji » et « Stickers ».
+  6. Enregistrement vocal : pouvoir l'arrêter et le réécouter avant d'envoyer (aujourd'hui : supprimer ou envoyer).
+  7. Corriger d'autres problèmes visibles. Puis dire comment publier en production + guide HTML à jour.
+  Fait (pour 1.0.0+7, la version de production) :
+  1. **Demande d'historique** : nouveau message chiffré `HistoryDeclined` (protobuf n° 24) envoyé par « Plus tard /
+     refuser » ; le nouveau téléphone cesse d'attendre et affiche « Sami n'a pas envoyé l'historique » (OK /
+     Redemander). L'attente n'a plus de rond qui tourne : « Demande envoyée il y a 5 min », bouton « Annuler la
+     demande », et « Relancer » après 10 min. `core/src/transfer.rs` (`decline_history` prévient l'autre,
+     `cancel_history_request`, `HistoryState.waiting_since/declined`), `core/src/chat.rs`, pont `api/space.rs` +
+     `api/chat.rs`, `space_service.dart`, `nous_screen.dart` (`_HistoryCard`). Test Rust
+     `un_refus_previent_le_nouveau_telephone_qui_cesse_d_attendre`. Une vieille version ignore ce message (sans gêne).
+  2. **Vue unique** (`view_once.dart`) : la fin de la vidéo ne ferme plus l'écran ; elle s'arrête sur « Revoir ».
+     Toucher = pause / lecture, barre de lecture déplaçable, temps écoulé / durée. Seule la fermeture (ou quitter
+     l'app) la détruit. Écran refait : dégradés haut/bas, « Photo à vue unique · Elle disparaît quand tu la fermes ».
+     Bulle refaite comme WhatsApp : pastille ronde avec l'icône « 1 » en pointillés (`OnceIcon`), « Photo » +
+     « Vue unique · touche pour ouvrir », puis « Ouverte » / « Expirée » en gris.
+  3. **« connexion… » bloqué** : vrai bug. Le canal temps réel des messages n'était jamais recréé s'il tombait en
+     erreur (réseau coupé, app longtemps en arrière-plan, jeton expiré) : l'en-tête restait sur « connexion… » même
+     après le retour du réseau (les messages arrivaient quand même par le rattrapage). Il est maintenant recréé avec
+     un délai croissant (2 → 30 s) et tout de suite au retour dans l'app, avec le canal de présence
+     (`chat_service.dart`, `_subscribeEnvelopes`, `_scheduleResubscribe`, `_restartLive`). En-tête : « vu aujourd'hui
+     à 14:32 », « vu hier à … », « vu le 3 déc. à … » (comme WhatsApp) d'après la dernière présence vue ou son dernier
+     message ; rien de plus n'est demandé au serveur. Coupé si « En ligne et écrit… » est désactivé.
+  4. **Coches « lu »** : leur propre couleur, choisie selon la couleur de mes bulles (`BubbleLook.readTickOn`) : ciel
+     `#9BE7FF` sur rouges/roses/oranges/bruns/gris, menthe `#8FF0C0` sur bleus/violets, citron `#FFE680` sur verts.
+     Contraste vérifié sur les 17 couleurs (test). « Envoyé » et « distribué » restent en blanc atténué.
+  5. **Stickers** : panneau du bas avec onglets écrits « Émojis » / « Stickers » (Telegram). Icône sticker dessinée
+     (`StickerGlyph` dans `stickers.dart` : carré au coin décollé + sourire, comme WhatsApp ; Material n'en a pas),
+     dans le menu trombone et l'aperçu de réponse.
+  6. **Vocal** : bouton rond rouge « arrêter » pendant l'enregistrement → réécoute (lecture/pause, onde qui se
+     remplit, temps), puis supprimer ou envoyer. Au bout de 10 min, l'enregistrement passe en réécoute au lieu de
+     partir seul. Lancer un vocal de la conversation met la réécoute en pause. Le fichier en clair est effacé à
+     l'envoi ou à la suppression (vérifié sur l'émulateur). `voice.dart` (`finish`, `togglePreview`, `takeDraft`),
+     `chat_screen.dart` (`_RecordingBar`).
+  7. Autres : « il y a 5 min » avec espace insécable ; vieux test sur appareil (`integration_test/simple_test.dart`)
+     qui appelait une fonction supprimée retiré (l'analyse complète est propre).
+  Tests : `cargo test` (tout passe), `flutter analyze` sans remarque, 20 tests Flutter (dont `finitions_test.dart`).
+  Vérifié sur l'émulateur démo sans rien envoyer : coches, panneau, menu trombone, enregistrement/réécoute/suppression.
+  Non vérifiable ici : la reconnexion réelle (DNS des émulateurs cassé) et la carte d'historique (il faut deux
+  téléphones) ; à regarder sur les téléphones de test.
 - (9 déc., 4e retour, « presque parfait ») À faire avant 1.0.0+6 :
   1. **Logo animé au démarrage** : garder sa forme exacte, mais qu'il « se dessine ».
   2. Vérifier que l'app est **rapide et fluide** (démarrage, défilement, ouverture des écrans).

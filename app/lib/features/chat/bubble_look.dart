@@ -253,6 +253,22 @@ class BubbleLook extends InheritedWidget {
 
   Color fg(BuildContext context, bool fromMe) => fromMe ? Colors.white : context.love.onTheirBubble;
 
+  /// Couleur des coches « lu » sur mes bulles : ni blanc (le texte), ni la teinte de la bulle, comme le bleu de
+  /// WhatsApp sur ses bulles vertes. Un ton clair choisi à l'opposé de la couleur de la bulle : ciel sur les rouges,
+  /// roses, oranges, bruns et le gris ; menthe sur les bleus et violets ; citron sur les verts.
+  Color get readTick => readTickOn(mine.$2);
+
+  static Color readTickOn(Color bubble) {
+    final h = HSLColor.fromColor(bubble);
+    if (h.saturation < .15) return _sky;
+    final hue = h.hue;
+    if (hue >= 330 || hue < 70) return _sky;
+    if (hue < 200) return _lemon;
+    return _mint;
+  }
+
+  static const _sky = Color(0xFF9BE7FF), _mint = Color(0xFF8FF0C0), _lemon = Color(0xFFFFE680);
+
   BoxDecoration box(BuildContext context, {required bool fromMe, required BorderRadius radius}) {
     final night = context.night;
     if (fromMe) {

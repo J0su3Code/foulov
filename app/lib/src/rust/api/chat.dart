@@ -705,6 +705,9 @@ class Received {
   /// Notre historique arrive (à télécharger puis importer).
   final bool historyOffered;
 
+  /// L'autre a refusé d'envoyer notre historique.
+  final bool historyDeclined;
+
   const Received({
     this.message,
     required this.updated,
@@ -716,6 +719,7 @@ class Received {
     required this.albumsChanged,
     required this.historyRequested,
     required this.historyOffered,
+    required this.historyDeclined,
   });
 
   @override
@@ -729,7 +733,8 @@ class Received {
       lettersChanged.hashCode ^
       albumsChanged.hashCode ^
       historyRequested.hashCode ^
-      historyOffered.hashCode;
+      historyOffered.hashCode ^
+      historyDeclined.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -745,7 +750,8 @@ class Received {
           lettersChanged == other.lettersChanged &&
           albumsChanged == other.albumsChanged &&
           historyRequested == other.historyRequested &&
-          historyOffered == other.historyOffered;
+          historyOffered == other.historyOffered &&
+          historyDeclined == other.historyDeclined;
 }
 
 class SavedDate {

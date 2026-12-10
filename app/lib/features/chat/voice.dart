@@ -10,8 +10,10 @@ import 'package:video_player/video_player.dart';
 import '../../src/rust/api/chat.dart';
 import 'video_proxy.dart';
 
-/// Enregistrement d'un message vocal (AAC, mono). Le fichier en clair n'existe que le temps de l'enregistrement :
-/// il est chiffré puis effacé à l'envoi, ou effacé tout de suite si on annule.
+/// Enregistrement d'un message vocal (AAC, mono). Le fichier en clair n'existe que le temps de l'enregistrement (et
+/// de sa réécoute) : il est chiffré puis effacé à l'envoi, ou effacé tout de suite si on annule.
+///
+/// Comme WhatsApp : on peut envoyer directement, ou arrêter pour **réécouter** avant d'envoyer ou de supprimer.
 class VoiceRecorder extends ChangeNotifier {
   final _rec = AudioRecorder();
   StreamSubscription<Amplitude>? _amp;
@@ -23,6 +25,83 @@ class VoiceRecorder extends ChangeNotifier {
   final List<double> levels = [];
   Duration elapsed = Duration.zero;
   bool get recording => _path != null;
+
+  /// Arrêté, en réécoute : (fichier, durée, forme d'onde), pas encore envoyé.
+  (String, int, List<int>)? draft;
+  bool get reviewing => draft != null;
+  VideoPlayerController? _preview;
+
+  bool get previewPlaying => _preview?.value.isPlaying ?? false;
+
+  /// Avancement de la réécoute, de 0 à 1.
+  double get previewProgress {
+    final v = _preview?.value;
+    if (v == null || !v.isInitialized || v.duration.inMilliseconds == 0) return 0;
+    return (v.position.inMilliseconds / v.duration.inMilliseconds).clamp(0.0, 1.0);
+  }
+
+  Duration get previewPosition => _preview?.value.position ?? Duration.zero;
+
+  /// Arrête l'enregistrement et passe en réécoute (rien n'est envoyé).
+  Future<void> finish() async {
+    final r = await stop();
+    if (r == null || _disposed) {
+      if (r != null) await _delete(r.$1);
+      return;
+    }
+    draft = r;
+    notifyListeners();
+  }
+
+  /// Lecture / pause de la réécoute, depuis le début une fois arrivée au bout.
+  Future<void> togglePreview() async {
+    final d = draft;
+    if (d == null) return;
+    await VoicePlayback.instance.stop(); // un seul son à la fois
+    var c = _preview;
+    if (c == null) {
+      c = VideoPlayerController.file(File(d.$1));
+      _preview = c;
+      try {
+        await c.initialize();
+      } catch (_) {
+        _preview = null;
+        await c.dispose();
+        return;
+      }
+      if (_disposed || !identical(c, _preview)) return c.dispose();
+      c.addListener(() {
+        final v = c!.value;
+        if (v.isInitialized && !v.isPlaying && v.position >= v.duration && v.duration > Duration.zero) {
+          c.seekTo(Duration.zero);
+        }
+        if (!_disposed) notifyListeners();
+      });
+    }
+    if (c.value.isPlaying) {
+      await c.pause();
+    } else {
+      // Lancer un vocal de la conversation met la réécoute en pause.
+      VoicePlayback.instance.onPlay = () => _preview?.pause();
+      await c.play();
+    }
+    if (!_disposed) notifyListeners();
+  }
+
+  /// Récupère le vocal réécouté pour l'envoyer (le fichier reste, l'envoi le chiffre puis l'efface).
+  (String, int, List<int>)? takeDraft() {
+    final d = draft;
+    draft = null;
+    _stopPreview();
+    notifyListeners();
+    return d;
+  }
+
+  void _stopPreview() {
+    final c = _preview;
+    _preview = null;
+    if (c != null) unawaited(c.dispose());
+  }
 
   static const maxDuration = Duration(minutes: 10);
 
@@ -66,6 +145,14 @@ class VoiceRecorder extends ChangeNotifier {
   }
 
   Future<void> cancel() async {
+    final d = draft;
+    if (d != null) {
+      draft = null;
+      _stopPreview();
+      notifyListeners();
+      await _delete(d.$1);
+      return;
+    }
     final path = _path;
     await _cleanup();
     await _rec.cancel();
@@ -108,6 +195,10 @@ class VoiceRecorder extends ChangeNotifier {
     _tick?.cancel();
     unawaited(_rec.cancel().whenComplete(_rec.dispose));
     if (path != null) unawaited(_delete(path));
+    final d = draft;
+    draft = null;
+    _stopPreview();
+    if (d != null) unawaited(_delete(d.$1));
     super.dispose();
   }
 }
@@ -119,6 +210,9 @@ class VoicePlayback extends ChangeNotifier {
 
   VideoPlayerController? _c;
   String? current;
+
+  /// Met en pause un autre son de l'écran (la réécoute d'un vocal pas encore envoyé).
+  VoidCallback? onPlay;
 
   bool isPlaying(String id) => current == id && (_c?.value.isPlaying ?? false);
 
@@ -132,6 +226,7 @@ class VoicePlayback extends ChangeNotifier {
   Duration position(String id) => current == id ? (_c?.value.position ?? Duration.zero) : Duration.zero;
 
   Future<void> toggle(ChatMessage m) async {
+    onPlay?.call();
     if (current == m.id && _c != null) {
       final c = _c!;
       if (c.value.isPlaying) {

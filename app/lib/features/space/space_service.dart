@@ -24,7 +24,13 @@ class SpaceService extends ChangeNotifier {
   List<Letter> letters = const [];
   List<Album> albums = const [];
   SpaceStats? stats;
-  HistoryState history = const HistoryState(asked: false, waiting: false, incoming: false, ready: false);
+  HistoryState history = const HistoryState(
+    asked: false,
+    waiting: false,
+    incoming: false,
+    ready: false,
+    declined: false,
+  );
 
   Timer? _purge;
   bool _disposed = false;
@@ -103,7 +109,7 @@ class SpaceService extends ChangeNotifier {
     if (r.momentsChanged) await _moments();
     if (r.lettersChanged) await _letters();
     if (r.albumsChanged) await _albums();
-    if (r.historyRequested || r.historyOffered) {
+    if (r.historyRequested || r.historyOffered || r.historyDeclined) {
       await _history();
       _notify();
     }
@@ -149,8 +155,17 @@ class SpaceService extends ChangeNotifier {
     unawaited(chat.transfer());
   }
 
+  /// Refuser : son téléphone est prévenu et cesse d'attendre.
   Future<void> declineHistory() async {
-    await spaceDeclineHistory();
+    final o = await spaceDeclineHistory(partner: _partner);
+    await _history();
+    _notify();
+    if (o != null) unawaited(chat.flush());
+  }
+
+  /// Renoncer à notre demande (ou refermer le « non » reçu).
+  Future<void> cancelHistoryRequest() async {
+    await spaceCancelHistoryRequest();
     await _history();
     _notify();
   }

@@ -603,3 +603,90 @@ Future<void> showStickerSheet(BuildContext context, ChatService service, ChatMes
     messenger.showSnackBar(const SnackBar(content: Text('Ce sticker n\'a pas pu être enregistré.')));
   }
 }
+
+/// L'icône « sticker » reconnue partout (WhatsApp, Telegram) : un carré arrondi au coin décollé, avec un sourire.
+/// Material n'en a pas : elle est dessinée ici, à la taille et dans la couleur d'une `Icon`.
+class StickerGlyph extends StatelessWidget {
+  const StickerGlyph({super.key, this.size = 24, this.color, this.filled = false});
+
+  final double size;
+  final Color? color;
+
+  /// Pleine (sur une pastille de couleur) ou en trait (dans un texte).
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: size,
+    child: CustomPaint(painter: _StickerPainter(color ?? IconTheme.of(context).color ?? Colors.black, filled)),
+  );
+}
+
+class _StickerPainter extends CustomPainter {
+  _StickerPainter(this.color, this.filled);
+
+  final Color color;
+  final bool filled;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 24);
+    // Le contour : coins arrondis, sauf en bas à droite où la feuille se décolle.
+    final sheet = Path()
+      ..moveTo(8, 3)
+      ..lineTo(16, 3)
+      ..arcToPoint(const Offset(21, 8), radius: const Radius.circular(5))
+      ..lineTo(21, 13)
+      ..lineTo(13, 21)
+      ..lineTo(8, 21)
+      ..arcToPoint(const Offset(3, 16), radius: const Radius.circular(5))
+      ..lineTo(3, 8)
+      ..arcToPoint(const Offset(8, 3), radius: const Radius.circular(5))
+      ..close();
+    // Le rabat : le coin replié vers l'intérieur.
+    final flap = Path()
+      ..moveTo(21, 13)
+      ..lineTo(17, 13)
+      ..arcToPoint(const Offset(13, 17), radius: const Radius.circular(4))
+      ..lineTo(13, 21)
+      ..close();
+    final line = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.9
+      ..strokeJoin = StrokeJoin.round
+      ..strokeCap = StrokeCap.round;
+    // Le visage, dans le haut à gauche (le coin décollé est en bas à droite).
+    const eyeL = Offset(9, 9.4), eyeR = Offset(14.2, 9.4);
+    const smile = Rect.fromLTWH(8, 9.6, 7.2, 4.8);
+    if (filled) {
+      // Feuille pleine ; visage et pli découpés dedans, le rabat un ton plus clair.
+      final clear = Paint()..blendMode = BlendMode.clear;
+      final cut = Paint()
+        ..blendMode = BlendMode.clear
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.7
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round;
+      canvas.saveLayer(Offset.zero & const Size(24, 24), Paint());
+      canvas.drawPath(sheet, Paint()..color = color);
+      canvas.drawPath(flap, clear);
+      canvas.drawPath(flap, cut);
+      canvas.drawCircle(eyeL, 1.3, clear);
+      canvas.drawCircle(eyeR, 1.3, clear);
+      canvas.drawArc(smile, .45, 2.25, false, cut);
+      canvas.drawPath(flap, Paint()..color = color.withValues(alpha: color.a * .6));
+      canvas.restore();
+      return;
+    }
+    canvas.drawPath(sheet, line);
+    canvas.drawPath(flap, line);
+    final dot = Paint()..color = color;
+    canvas.drawCircle(eyeL, 1.2, dot);
+    canvas.drawCircle(eyeR, 1.2, dot);
+    canvas.drawArc(smile, .45, 2.25, false, line);
+  }
+
+  @override
+  bool shouldRepaint(_StickerPainter old) => old.color != color || old.filled != filled;
+}

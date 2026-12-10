@@ -191,8 +191,13 @@ Future<HistoryState> spaceHistoryState() =>
 Future<Outgoing> spaceRequestHistory({required String partner}) =>
     RustLib.instance.api.crateApiSpaceSpaceRequestHistory(partner: partner);
 
-Future<void> spaceDeclineHistory() =>
-    RustLib.instance.api.crateApiSpaceSpaceDeclineHistory();
+/// Refuser : l'autre téléphone est prévenu (message à envoyer), il cesse d'attendre.
+Future<Outgoing?> spaceDeclineHistory({required String partner}) =>
+    RustLib.instance.api.crateApiSpaceSpaceDeclineHistory(partner: partner);
+
+/// Renoncer à notre demande, ou refermer le « non » reçu.
+Future<void> spaceCancelHistoryRequest() =>
+    RustLib.instance.api.crateApiSpaceSpaceCancelHistoryRequest();
 
 Future<PendingUpload> spaceOfferHistory({
   required String partner,
@@ -240,16 +245,29 @@ class HistoryState {
   final bool incoming;
   final bool ready;
 
+  /// Depuis quand ce téléphone attend (ms depuis 1970), si `waiting`.
+  final BigInt? waitingSince;
+
+  /// L'autre a refusé la dernière demande.
+  final bool declined;
+
   const HistoryState({
     required this.asked,
     required this.waiting,
     required this.incoming,
     required this.ready,
+    this.waitingSince,
+    required this.declined,
   });
 
   @override
   int get hashCode =>
-      asked.hashCode ^ waiting.hashCode ^ incoming.hashCode ^ ready.hashCode;
+      asked.hashCode ^
+      waiting.hashCode ^
+      incoming.hashCode ^
+      ready.hashCode ^
+      waitingSince.hashCode ^
+      declined.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -259,7 +277,9 @@ class HistoryState {
           asked == other.asked &&
           waiting == other.waiting &&
           incoming == other.incoming &&
-          ready == other.ready;
+          ready == other.ready &&
+          waitingSince == other.waitingSince &&
+          declined == other.declined;
 }
 
 class Letter {

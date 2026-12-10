@@ -16,17 +16,6 @@ void main() {
     expect(coreVersion(), isNotEmpty);
   });
 
-  test('les 7 symboles sont identiques des deux côtés et figés', () {
-    final a = Uint8List.fromList(List.filled(33, 0x05));
-    final b = Uint8List.fromList(List.filled(33, 0x06));
-    final ab = sasSymbols(identityA: a, identityB: b);
-    final ba = sasSymbols(identityA: b, identityB: a);
-    expect(ab.length, 7);
-    expect(ab.map((s) => s.name).toList(), ba.map((s) => s.name).toList());
-    // Même vecteur de référence que core/src/sas.rs : index [31, 18, 4, 44, 36, 6, 58].
-    expect(ab.map((s) => s.name).toList(), ['Robot', 'Champignon', 'Licorne', 'Trombone', 'Pouce', 'Éléphant', 'Trompette']);
-  });
-
   test("chiffrement d'une photo de 3 Mo : aller-retour et intégrité", () async {
     final rnd = Random(1);
     final photo = Uint8List.fromList(List.generate(3 * 1024 * 1024, (_) => rnd.nextInt(256)));
