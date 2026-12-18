@@ -10,10 +10,10 @@ export const SITE = {
   // Projet Supabase de production : adresse et clé publique (publishable), faites pour être dans un client.
   supabaseUrl: 'https://uaxouzccldvjhktcavlk.supabase.co',
   supabaseKey: 'sb_publishable_GqiIydWfya1m107-H-GCMw_22LSnrxn',
-  // Fiche Google Play. Passer `playLive` à true le jour où l'app est publiée en production : tous les boutons
-  // « Bientôt sur Google Play » deviennent « Télécharger sur Google Play ».
+  // Fiche Google Play. `playLive` : l'app est publiée en production (18 déc. 2026). Les boutons « Bientôt sur Google
+  // Play » sont devenus le badge officiel « Disponible sur Google Play ».
   play: 'https://play.google.com/store/apps/details?id=org.foulov.app',
-  playLive: false,
+  playLive: true,
 };
 
 export const NAV = [

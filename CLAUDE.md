@@ -18,7 +18,8 @@ Messagerie privée chiffrée de bout en bout pour un couple. Android en test fer
 - `supabase/` : Postgres, Realtime (enveloppes chiffrées), fonctions `media` (liens R2 signés), `push`, `account`.
 - Cloudflare R2 : `foulovmedia` (fichiers chiffrés), `foulove-stickers` (pack public de stickers, seau privé).
 - `site/` Astro (Vercel), `video/` Remotion, `docs/` (SECURITY.md fait foi pour la crypto).
-- Site : direction « Clarté » (blanc, noir, un rouge `#e0123a`, Inter Tight + Inter). Sortie sur Play : `playLive: true` dans `site/src/site.ts`.
+- Site : direction « Clarté » (blanc, noir, un rouge `#e0123a`, Inter Tight + Inter). App publique sur Play depuis le 18 déc. 2026 (`playLive: true` dans `site/src/site.ts` : badge officiel
+  « Disponible sur Google Play », `site/public/img/google-play-fr.png`, à ne pas modifier).
 - App : même direction (refonte 9 déc.) : blanc / `#0B0B0C`, un rouge `#E0123A`, Inter + InterDisplay embarquées,
   listes bord à bord, pas d'animation décorative. Couleurs et textes dans `app/lib/theme/foulov_theme.dart` seulement.
 

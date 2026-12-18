@@ -156,6 +156,13 @@ const here = Astro.url.pathname;
       padding: 0 14px;
       font-size: 0.84rem;
     }
+    .bar :global(.play-badge) {
+      min-height: 0;
+      padding: 0;
+    }
+    .bar :global(.play-badge img) {
+      height: 36px;
+    }
   }
   @media (max-width: 359px) {
     .bar :global(.play) {

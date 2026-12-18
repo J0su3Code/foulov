@@ -1,5 +1,6 @@
 ---
-// Le bouton Google Play. Tant que l'app n'est pas publiée (SITE.playLive), il mène au guide et le dit.
+// Le bouton Google Play. Une fois l'app publiée (SITE.playLive), c'est le badge officiel « Disponible sur Google
+// Play » (fichier de Google, non modifié, rogné de sa marge transparente). Avant, il menait au guide et le disait.
 import { SITE } from '../site';
 interface Props {
   variant?: 'primary' | 'ghost' | 'light';
@@ -8,23 +9,39 @@ interface Props {
 }
 const { variant = 'primary', size = 'md', short = false } = Astro.props;
 const live = SITE.playLive;
-const label = live ? (short ? 'Télécharger' : 'Télécharger sur Google Play') : short ? 'Bientôt sur Android' : 'Bientôt sur Google Play';
+const label = short ? 'Bientôt sur Android' : 'Bientôt sur Google Play';
+// Badge : 646 × 192 px à l'origine.
+const h = size === 'sm' ? 40 : 52;
 ---
 
-<a
-  class:list={['btn', 'play', `play-${variant}`, { 'btn-primary': variant === 'primary', 'btn-ghost': variant === 'ghost', 'btn-sm': size === 'sm' }]}
-  href={live ? SITE.play : '/guide/'}
-  title={live ? undefined : 'FouLove arrive sur Google Play. En attendant, le guide montre tout.'}
->
-  {
-    !short && (
-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M6 3.6v16.8c0 .8.9 1.3 1.6.9l13.3-8.4c.6-.4.6-1.3 0-1.7L7.6 2.7C6.9 2.3 6 2.8 6 3.6z" />
-      </svg>
-    )
-  }
-  {label}
-</a>
+{
+  live ? (
+    <a class:list={['play', 'play-badge', `play-badge-${size}`]} href={SITE.play} rel="noopener">
+      <img
+        src="/img/google-play-fr.png"
+        alt="Disponible sur Google Play"
+        width={Math.round((h * 646) / 192)}
+        height={h}
+        decoding="async"
+      />
+    </a>
+  ) : (
+    <a
+      class:list={['btn', 'play', `play-${variant}`, { 'btn-primary': variant === 'primary', 'btn-ghost': variant === 'ghost', 'btn-sm': size === 'sm' }]}
+      href="/guide/"
+      title="FouLove arrive sur Google Play. En attendant, le guide montre tout."
+    >
+      {
+        !short && (
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M6 3.6v16.8c0 .8.9 1.3 1.6.9l13.3-8.4c.6-.4.6-1.3 0-1.7L7.6 2.7C6.9 2.3 6 2.8 6 3.6z" />
+          </svg>
+        )
+      }
+      {label}
+    </a>
+  )
+}
 
 <style>
   .play-light {
@@ -33,5 +50,31 @@ const label = live ? (short ? 'Télécharger' : 'Télécharger sur Google Play')
   }
   .play-light:hover {
     background: #f1f1f3;
+  }
+  .play-badge {
+    display: inline-flex;
+    flex: none;
+    border-radius: 10px;
+    transition:
+      transform 0.15s ease,
+      opacity 0.15s ease;
+  }
+  .play-badge img {
+    display: block;
+    height: 52px;
+    width: auto;
+  }
+  .play-badge-sm img {
+    height: 40px;
+  }
+  .play-badge:hover {
+    opacity: 0.88;
+  }
+  .play-badge:active {
+    transform: translateY(1px);
+  }
+  .play-badge:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
   }
 </style>

@@ -7,6 +7,13 @@
   dans `site/src/site.ts` + `vercel deploy --prod` (à faire quand l'utilisateur le demande), puis `git push`.
 - (10 déc., soir) **Envoyé pour examen** : release de production 1.0.0+7, pays et nouvelle fiche, en une fois.
   En attente de l'accord de Google.
+- (18 déc.) **FouLove est en production sur Google Play** (fiche publique vérifiée). Site mis à jour et déployé
+  (`vercel deploy --prod`, https://foulove.josuecode.com) : `playLive: true`, les boutons « Bientôt sur Google Play »
+  sont remplacés par le **badge officiel « Disponible sur Google Play »** (fichier de Google, rogné de sa marge
+  transparente : `site/public/img/google-play-fr.png`) dans l'en-tête (40 px, 36 px sous 480 px, caché sous 360 px),
+  l'accueil et la section rouge du bas (52 px) ; texte final « Gratuite, sans publicité, sur Android » ; lien Play dans
+  le guide. `PlayButton.astro`, `Header.astro`, `index.astro` (boutons centrés), `guide.md`, `site.ts`.
+  Reste : `git push` (quand l'utilisateur le demande) ; plus tard, couper « Allow public access » de Realtime.
 - Test fermé Google Play. Dernier AAB : **1.0.0+5** (`~/Desktop/FouLove-1.0.0-build5.aab`) : audit de sécurité,
   appairage par lien, vue unique, panneau émojis. Ordre de sortie : site (`vercel deploy --prod`, pour les liens
   d'app) → AAB sur Play → `git push` (le rapport d'audit devient public) → plus tard couper « Allow public access »

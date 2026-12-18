@@ -15,7 +15,7 @@ Il vous faut :
 - une **adresse e-mail** ou un **compte Google** chacun ;
 - un moyen de vous envoyer un message, si vous êtes loin l’un de l’autre (WhatsApp, SMS, e-mail…).
 
-Installez FouLove depuis Google Play sur vos deux téléphones. Au premier lancement, une courte animation vous accueille. Touchez ensuite <span class="ui">Commencer</span>, ou <span class="ui">J’ai un code d’invitation</span> si votre amour vous a déjà invité : les deux mènent à l’écran de connexion.
+Installez FouLove depuis [Google Play](https://play.google.com/store/apps/details?id=org.foulov.app) sur vos deux téléphones. Au premier lancement, une courte animation vous accueille. Touchez ensuite <span class="ui">Commencer</span>, ou <span class="ui">J’ai un code d’invitation</span> si votre amour vous a déjà invité : les deux mènent à l’écran de connexion.
 
 ## Créer votre compte
 
