@@ -13,7 +13,9 @@
   transparente : `site/public/img/google-play-fr.png`) dans l'en-tête (40 px, 36 px sous 480 px, caché sous 360 px),
   l'accueil et la section rouge du bas (52 px) ; texte final « Gratuite, sans publicité, sur Android » ; lien Play dans
   le guide. `PlayButton.astro`, `Header.astro`, `index.astro` (boutons centrés), `guide.md`, `site.ts`.
-  Reste : `git push` (quand l'utilisateur le demande) ; plus tard, couper « Allow public access » de Realtime.
+- (18 déc.) Code envoyé sur GitHub (dépôt public) : `refonte-app` poussée et `main` avancée dessus (21 commits,
+  vérifiés avant : ni secret, ni e-mail, ni mention de Claude). Reste : plus tard, couper « Allow public access » de
+  Realtime quand plus personne n'a la 1.0.0+4.
 - Test fermé Google Play. Dernier AAB : **1.0.0+5** (`~/Desktop/FouLove-1.0.0-build5.aab`) : audit de sécurité,
   appairage par lien, vue unique, panneau émojis. Ordre de sortie : site (`vercel deploy --prod`, pour les liens
   d'app) → AAB sur Play → `git push` (le rapport d'audit devient public) → plus tard couper « Allow public access »
